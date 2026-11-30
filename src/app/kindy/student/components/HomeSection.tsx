@@ -374,7 +374,7 @@ export default function HomeSection({
       {!psychLoading && psych && (
         <Card style={{ order: -2 }}>
           <CardHeader className="border-b border-border">
-            <CardTitle>Konsultasi Psikolog</CardTitle>
+            <CardTitle>Psikolog & Orang Tua</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 pt-3">
             {psychSuccess && (

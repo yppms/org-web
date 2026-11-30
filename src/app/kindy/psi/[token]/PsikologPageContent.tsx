@@ -506,12 +506,7 @@ export default function PsikologPageContent() {
         </Card>
 
         <div className="flex flex-col gap-2">
-          <div className="flex min-w-0 items-end justify-between gap-2">
-            <h2 className="text-sm font-semibold">Psikolog & ketersediaan</h2>
-            <p className="text-xs text-muted-foreground">
-              Tim bisa mengedit semua
-            </p>
-          </div>
+          <h2 className="text-sm font-semibold">Psikolog & ketersediaan</h2>
           {psychologists.length === 0 ? (
             <EmptyState message="Admin belum menambahkan psikolog" />
           ) : (
@@ -537,7 +532,7 @@ export default function PsikologPageContent() {
                           </p>
                         ) : (
                           <p className="mt-1 text-xs text-muted-foreground">
-                            Notifikasi email belum diatur
+                            Notifikasi email apabila ada booking
                           </p>
                         )}
                       </div>
@@ -559,33 +554,54 @@ export default function PsikologPageContent() {
                     </div>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-3 pt-3">
-                    <div className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
-                      <div className="flex min-w-0 items-center justify-between gap-2">
-                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                          Anak
-                        </p>
-                        <Badge
-                          variant={kids.length > 0 ? "default" : "secondary"}
-                          className="shrink-0"
-                        >
-                          {kids.length}
-                        </Badge>
+                    <div className="flex flex-col gap-2">
+                      <div className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+                        <div className="flex min-w-0 items-center justify-between gap-2">
+                          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                            Anak
+                          </p>
+                          <Badge
+                            variant={kids.length > 0 ? "default" : "secondary"}
+                            className="shrink-0"
+                          >
+                            {kids.length}
+                          </Badge>
+                        </div>
+                        {kids.length === 0 ? (
+                          <p className="mt-1.5 text-sm text-muted-foreground">
+                            Tambahkan anak yang diasesmen
+                          </p>
+                        ) : (
+                          <p className="mt-1.5 text-sm leading-snug">
+                            {kids.join(", ")}
+                          </p>
+                        )}
                       </div>
-                      {kids.length === 0 ? (
-                        <p className="mt-1.5 text-sm text-muted-foreground">
-                          Belum ditugaskan — orang tua belum bisa booking.
-                        </p>
-                      ) : (
-                        <p className="mt-1.5 text-sm leading-snug">
-                          {kids.join(", ")}
-                        </p>
-                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="self-start border-warning text-warning hover:bg-warning-soft hover:text-warning"
+                        disabled={!!busy}
+                        onClick={() => {
+                          setActionError(null);
+                          setAssignPsych(p);
+                        }}
+                      >
+                        {assigningThis ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            Menyimpan…
+                          </span>
+                        ) : (
+                          "Tambah anak"
+                        )}
+                      </Button>
                     </div>
 
                     <div className="flex flex-col gap-2">
                       <div className="flex min-w-0 items-center justify-between gap-2">
                         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                          Jam tersedia
+                          Jadwal tersedia
                         </p>
                         {wins.length > 0 && (
                           <Badge variant="secondary" className="shrink-0">
@@ -658,35 +674,14 @@ export default function PsikologPageContent() {
                           })}
                         </ul>
                       )}
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 pt-0.5">
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={!!busy}
-                        onClick={() => {
-                          setActionError(null);
-                          setAssignPsych(p);
-                        }}
-                      >
-                        {assigningThis ? (
-                          <span className="inline-flex items-center gap-1.5">
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            Menyimpan…
-                          </span>
-                        ) : kids.length > 0 ? (
-                          "Ubah anak"
-                        ) : (
-                          "Pilih anak"
-                        )}
-                      </Button>
-                      <Button
-                        size="sm"
+                        className="self-start border-primary text-primary hover:bg-primary-soft hover:text-primary"
                         disabled={!!busy}
                         onClick={() => openAvailDialog(p)}
                       >
-                        Tambah jam
+                        Tambah jadwal
                       </Button>
                     </div>
                   </CardContent>
@@ -787,14 +782,9 @@ export default function PsikologPageContent() {
           <DialogHeader>
             <DialogTitle>
               {availPsych
-                ? `Tambah jam · ${availPsych.name}`
-                : "Tambah jam"}
+                ? `Tambah jadwal · ${availPsych.name}`
+                : "Tambah jadwal"}
             </DialogTitle>
-            <DialogDescription>
-              Pilih tanggal dan jam. Rentang yang sudah ada tidak bisa dipilih
-              lagi. Dialog tetap terbuka setelah berhasil agar bisa menambah
-              hari lain.
-            </DialogDescription>
           </DialogHeader>
           {actionError && availPsych && (
             <ErrorAlert message={actionError} />

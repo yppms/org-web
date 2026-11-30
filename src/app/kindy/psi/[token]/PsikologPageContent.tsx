@@ -51,6 +51,25 @@ import {
   StatCard,
 } from "@/components/ui";
 
+/**
+ * Distinct card tones so each psychologist is glanceable (A→Z order).
+ * Avoids page accents already in use: primary green, warning orange,
+ * destructive red, and sky/info blue.
+ */
+// Gradients across distinct hues. Skip green/amber/red/sky — those are
+// primary, warning, destructive, and info on the page.
+const PSYCH_TONES = [
+  { header: "bg-gradient-to-r from-cyan-600 to-blue-700 text-white" },
+  { header: "bg-gradient-to-r from-amber-600 to-yellow-700 text-white" },
+  { header: "bg-gradient-to-r from-red-600 to-rose-700 text-white" },
+  { header: "bg-gradient-to-r from-rose-600 to-orange-700 text-white" },
+  { header: "bg-gradient-to-r from-indigo-600 to-cyan-700 text-white" },
+  { header: "bg-gradient-to-r from-slate-600 to-zinc-700 text-white" },
+] as const;
+
+const psychTone = (index: number) =>
+  PSYCH_TONES[((index % PSYCH_TONES.length) + PSYCH_TONES.length) % PSYCH_TONES.length];
+
 const clockOf = (iso: string) => {
   const d = new Date(iso);
   return `${d.getHours().toString().padStart(2, "0")}:${d
@@ -70,16 +89,16 @@ const dayKey = (iso: string) => {
   return `${y}-${m}-${day}`;
 };
 
-const windowHasBooking = (
+const windowMeetingCount = (
   w: PsychAvailability,
   appointments: PsychAppointment[],
 ) =>
-  appointments.some(
+  appointments.filter(
     (a) =>
       a.psychologistId === w.psychologistId &&
       a.startAt < w.endAt &&
       a.endAt > w.startAt,
-  );
+  ).length;
 
 type BusyKind = "email" | "avail" | "delete" | "assign";
 
@@ -274,6 +293,9 @@ export default function PsikologPageContent() {
   const psychologists = [...data.psychologists].sort((a, b) =>
     a.name.localeCompare(b.name, "id", { sensitivity: "base" }),
   );
+  const toneByPsychId = new Map(
+    psychologists.map((p, i) => [p.id, psychTone(i)] as const),
+  );
   const availWindows = availPsych
     ? (windowsByPsych.get(availPsych.id) ?? [])
     : [];
@@ -385,7 +407,7 @@ export default function PsikologPageContent() {
       <header className="sticky top-0 z-40 border-b border-border/60 bg-card/75 backdrop-blur-md">
         <div className="flex items-center justify-between gap-3 px-5 py-3.5">
           <div className="min-w-0">
-            <h1 className="text-base font-semibold">Jadwal Psikolog</h1>
+            <h1 className="text-base font-semibold">Psikolog & Orang Tua</h1>
             <p className="truncate text-xs text-muted-foreground">
               {assessment.name}
               {assessment.location ? ` · ${assessment.location}` : ""}
@@ -419,7 +441,7 @@ export default function PsikologPageContent() {
         {pageError && <ErrorAlert message={pageError} />}
 
         <div className="rounded-xl border border-border bg-card px-4 py-3.5 shadow-card">
-          <p className="text-xs text-muted-foreground">Periode asesmen</p>
+          <p className="text-xs text-muted-foreground">Periode</p>
           <p className="mt-1 text-sm font-semibold leading-snug">
             {formatCalendarDateWeekday(assessment.startDate)}
             <span className="font-normal text-muted-foreground"> s.d. </span>
@@ -438,12 +460,10 @@ export default function PsikologPageContent() {
             hint="menit"
           />
           <StatCard
-            tone="info"
             label="Psikolog"
             value={String(psychologists.length)}
           />
           <StatCard
-            tone="primary"
             label="Meeting"
             value={String(appointments.length)}
           />
@@ -454,7 +474,7 @@ export default function PsikologPageContent() {
             <div className="flex min-w-0 items-center justify-between gap-2">
               <CardTitle>Semua meeting</CardTitle>
               {appointments.length > 0 && (
-                <Badge variant="default">{appointments.length}</Badge>
+                <Badge variant="secondary">{appointments.length}</Badge>
               )}
             </div>
           </CardHeader>
@@ -462,16 +482,23 @@ export default function PsikologPageContent() {
             {apptsGrouped.length === 0 ? (
               <EmptyState message="Belum ada meeting terjadwal" />
             ) : (
-              apptsGrouped.map(({ psych, days, count }) => (
+              apptsGrouped.map(({ psych, days, count }) => {
+                const tone =
+                  toneByPsychId.get(psych.id) ?? psychTone(0);
+                return (
                 <div
                   key={psych.id}
                   className="overflow-hidden rounded-lg border border-border"
                 >
-                  <div className="flex min-w-0 items-center gap-2 border-b border-border bg-primary-soft/40 px-3 py-2.5">
-                    <p className="min-w-0 flex-1 truncate text-sm font-semibold">
+                  <div
+                    className={`flex min-w-0 items-center gap-2 border-b border-border ${tone.header} px-3 py-2.5`}
+                  >
+                    <p className="min-w-0 flex-1 truncate text-sm font-semibold text-inherit">
                       {psych.name}
                     </p>
-                    <Badge variant="default" className="shrink-0">
+                    <Badge
+                      className="shrink-0 border-0 bg-black/20 text-inherit"
+                    >
                       {count} meeting
                     </Badge>
                   </div>
@@ -487,7 +514,7 @@ export default function PsikologPageContent() {
                               key={a.id}
                               className="flex min-w-0 items-center gap-2.5 rounded-md bg-muted/50 px-2.5 py-2"
                             >
-                              <span className="shrink-0 rounded-md bg-primary px-2 py-1 font-mono text-[12px] font-semibold tabular-nums text-primary-foreground">
+                              <span className="shrink-0 rounded-md bg-muted px-2 py-1 font-mono text-[12px] font-semibold tabular-nums text-foreground">
                                 {clockRange(a.startAt, a.endAt)}
                               </span>
                               <span className="min-w-0 truncate text-sm">
@@ -500,7 +527,8 @@ export default function PsikologPageContent() {
                     ))}
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </CardContent>
         </Card>
@@ -510,7 +538,7 @@ export default function PsikologPageContent() {
           {psychologists.length === 0 ? (
             <EmptyState message="Admin belum menambahkan psikolog" />
           ) : (
-            psychologists.map((p) => {
+            psychologists.map((p, psychIndex) => {
               const wins = windowsByPsych.get(p.id) ?? [];
               const kids = namesFor(p.id);
               const deletingThis =
@@ -518,20 +546,28 @@ export default function PsikologPageContent() {
               const hasEmail = !!(p.email && p.email.trim());
               const assigningThis =
                 busy?.psychId === p.id && busy?.kind === "assign";
+              const tone = psychTone(psychIndex);
 
               return (
-                <Card key={p.id}>
-                  <CardHeader className="border-b border-border">
+                <Card
+                  key={p.id}
+                  className="overflow-hidden border border-border"
+                >
+                  <CardHeader
+                    className={`border-b border-border ${tone.header}`}
+                  >
                     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0">
-                        <CardTitle className="min-w-0">{p.name}</CardTitle>
+                        <CardTitle className="min-w-0 text-inherit">
+                          {p.name}
+                        </CardTitle>
                         {hasEmail ? (
-                          <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                          <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs opacity-90">
                             <Mail className="h-3 w-3 shrink-0" aria-hidden />
                             <span className="truncate">{p.email}</span>
                           </p>
                         ) : (
-                          <p className="mt-1 text-xs text-muted-foreground">
+                          <p className="mt-1 text-xs opacity-90">
                             Notifikasi email apabila ada booking
                           </p>
                         )}
@@ -539,15 +575,12 @@ export default function PsikologPageContent() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="shrink-0 self-start"
+                        className="shrink-0 self-start border-white/50 bg-white/20 text-inherit hover:bg-white/30 hover:text-inherit"
                         disabled={!!busy}
                         onClick={() => openEmailDialog(p)}
                       >
                         {hasEmail && (
-                          <Check
-                            className="h-3.5 w-3.5 text-primary"
-                            aria-hidden
-                          />
+                          <Check className="h-3.5 w-3.5" aria-hidden />
                         )}
                         {hasEmail ? "Ubah email" : "Atur email"}
                       </Button>
@@ -560,10 +593,7 @@ export default function PsikologPageContent() {
                           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                             Anak
                           </p>
-                          <Badge
-                            variant={kids.length > 0 ? "default" : "secondary"}
-                            className="shrink-0"
-                          >
+                          <Badge variant="secondary" className="shrink-0">
                             {kids.length}
                           </Badge>
                         </div>
@@ -580,7 +610,7 @@ export default function PsikologPageContent() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="self-start border-warning text-warning hover:bg-warning-soft hover:text-warning"
+                        className="w-full border-border bg-slate-50 text-foreground hover:bg-slate-100"
                         disabled={!!busy}
                         onClick={() => {
                           setActionError(null);
@@ -599,85 +629,83 @@ export default function PsikologPageContent() {
                     </div>
 
                     <div className="flex flex-col gap-2">
-                      <div className="flex min-w-0 items-center justify-between gap-2">
-                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      <div className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+                        <p className="text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">
                           Jadwal tersedia
                         </p>
-                        {wins.length > 0 && (
-                          <Badge variant="secondary" className="shrink-0">
-                            {wins.length}
-                          </Badge>
+                        {wins.length === 0 ? (
+                          <p className="mt-1.5 text-center text-sm text-muted-foreground">
+                            Belum ada jadwal. Tambah agar orang tua bisa memilih
+                            slot.
+                          </p>
+                        ) : (
+                          <ul className="mt-1.5 flex flex-col gap-1.5">
+                            {wins.map((w) => {
+                              const meetingCount = windowMeetingCount(
+                                w,
+                                appointments,
+                              );
+                              const hasBooking = meetingCount > 0;
+                              const deletingRow =
+                                deletingThis && busy.windowId === w.id;
+                              return (
+                                <li
+                                  key={w.id}
+                                  className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-background px-2.5 py-2"
+                                >
+                                  <p className="min-w-0 flex-1 text-[13px]">
+                                    {formatDateTimeRange(w.startAt, w.endAt)}
+                                  </p>
+                                  {hasBooking && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="shrink-0"
+                                      title={`${meetingCount} meeting`}
+                                      aria-label={`${meetingCount} meeting`}
+                                    >
+                                      {meetingCount}
+                                    </Badge>
+                                  )}
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="shrink-0"
+                                    aria-disabled={hasBooking || !!busy}
+                                    disabled={
+                                      (!!busy && !hasBooking) || deletingRow
+                                    }
+                                    onClick={() => {
+                                      if (hasBooking) {
+                                        setBlockedDelete(w);
+                                        return;
+                                      }
+                                      if (busy) return;
+                                      setActionError(null);
+                                      setPendingDelete({
+                                        psychId: p.id,
+                                        window: w,
+                                      });
+                                    }}
+                                  >
+                                    {deletingRow ? (
+                                      <span className="inline-flex items-center gap-1.5">
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                        Menghapus…
+                                      </span>
+                                    ) : (
+                                      "Hapus"
+                                    )}
+                                  </Button>
+                                </li>
+                              );
+                            })}
+                          </ul>
                         )}
                       </div>
-                      {wins.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                          Belum ada jadwal. Tambah agar orang tua bisa memilih
-                          slot.
-                        </p>
-                      ) : (
-                        <ul className="flex flex-col gap-1.5">
-                          {wins.map((w) => {
-                            const hasBooking = windowHasBooking(
-                              w,
-                              appointments,
-                            );
-                            const deletingRow =
-                              deletingThis && busy.windowId === w.id;
-                            return (
-                              <li
-                                key={w.id}
-                                className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-muted/40 px-2.5 py-2"
-                              >
-                                <p className="min-w-0 flex-1 text-[13px]">
-                                  {formatDateTimeRange(w.startAt, w.endAt)}
-                                </p>
-                                {hasBooking && (
-                                  <Badge
-                                    variant="warning"
-                                    className="shrink-0"
-                                  >
-                                    Ada meeting
-                                  </Badge>
-                                )}
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="shrink-0"
-                                  aria-disabled={hasBooking || !!busy}
-                                  disabled={
-                                    (!!busy && !hasBooking) || deletingRow
-                                  }
-                                  onClick={() => {
-                                    if (hasBooking) {
-                                      setBlockedDelete(w);
-                                      return;
-                                    }
-                                    if (busy) return;
-                                    setActionError(null);
-                                    setPendingDelete({
-                                      psychId: p.id,
-                                      window: w,
-                                    });
-                                  }}
-                                >
-                                  {deletingRow ? (
-                                    <span className="inline-flex items-center gap-1.5">
-                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                      Menghapus…
-                                    </span>
-                                  ) : (
-                                    "Hapus"
-                                  )}
-                                </Button>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
                       <Button
                         size="sm"
                         variant="outline"
-                        className="self-start border-primary text-primary hover:bg-primary-soft hover:text-primary"
+                        className="w-full border-border bg-slate-50 text-foreground hover:bg-slate-100"
                         disabled={!!busy}
                         onClick={() => openAvailDialog(p)}
                       >

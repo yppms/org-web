@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import kindyStudentApi from "@/lib/api";
+import { Check } from "lucide-react";
+import kindyStudentApi, { ApiError } from "@/lib/api";
 import { useApi } from "@/hooks/useApi";
 import {
   CalendarEvent,
@@ -12,10 +13,16 @@ import {
   Invoice,
   KindyStudent,
   Payment,
+  PsychStatus,
   Saving,
   StudentStats,
 } from "@/lib/types";
-import { addressOf, formatCurrency, formatDate } from "@/lib/utils";
+import {
+  addressOf,
+  formatCurrency,
+  formatDate,
+  formatDateTimeWeekday,
+} from "@/lib/utils";
 import {
   daysBetween,
   relativeDayLabel,
@@ -24,12 +31,22 @@ import {
 } from "@/lib/harian";
 import { countdownLabel, upcoming } from "@/lib/calendar";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   Badge,
+  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
   EmptyState,
+  ErrorAlert,
   Spinner,
   Table,
   TableBody,
@@ -44,6 +61,7 @@ import { DayGroups } from "./harian/DayCard";
 import { awayLine, isAway } from "@/lib/attendance";
 import UpcomingEventRow, { isNow } from "./calendar/UpcomingEventRow";
 import type { StudentSection } from "./Navigation";
+import PsychBookingModal from "./modals/PsychBookingModal";
 
 interface HomeSectionProps {
   profile: KindyStudent;
@@ -163,6 +181,18 @@ export default function HomeSection({
   const [activity, setActivity] = useState<LatestActivity[] | null>(null);
   const [latest, setLatest] = useState<LatestHarian | null>(null);
   const [harianLoading, setHarianLoading] = useState(true);
+  const [psych, setPsych] = useState<PsychStatus | null>(null);
+  const [psychLoading, setPsychLoading] = useState(true);
+  const [psychBookMode, setPsychBookMode] = useState<"book" | "reschedule" | null>(
+    null,
+  );
+  const [psychCancelOpen, setPsychCancelOpen] = useState(false);
+  const [psychCancelBusy, setPsychCancelBusy] = useState(false);
+  const [psychCancelError, setPsychCancelError] = useState<string | null>(null);
+  const [psychSuccess, setPsychSuccess] = useState<null | {
+    title: string;
+    detail: string;
+  }>(null);
 
   // The single next event on the school calendar.
   const today = useMemo(() => todayYmd(), []);
@@ -175,6 +205,19 @@ export default function HomeSection({
     !!nextEvent &&
     (isNow(countdownLabel(nextEvent, today)) ||
       daysBetween(today, nextEvent.startDate) <= SOON_DAYS);
+
+  const refreshPsych = () => {
+    setPsychLoading(true);
+    kindyStudentApi
+      .getPsychStatus()
+      .then((res) => setPsych(res.data ?? null))
+      .catch(() => setPsych(null))
+      .finally(() => setPsychLoading(false));
+  };
+
+  useEffect(() => {
+    refreshPsych();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -314,9 +357,206 @@ export default function HomeSection({
   const outstandingRows = stats.outstandingInvoice ?? [];
   const isLunas = stats.outstanding <= 0;
   const hasOverdue = outstandingRows.some((row) => row.daysLate > 0);
+  // Cancel/ubah OK while ≥1 hour remains (client check — don't rely only on API flag).
+  const psychCanChange = !!(
+    psych?.appointment &&
+    new Date(psych.appointment.startAt).getTime() - Date.now() >= 60 * 60 * 1000
+  );
+
+  useEffect(() => {
+    if (!psychSuccess) return;
+    const timer = window.setTimeout(() => setPsychSuccess(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [psychSuccess]);
 
   return (
     <div className="flex flex-col gap-4">
+      {!psychLoading && psych && (
+        <Card style={{ order: -2 }}>
+          <CardHeader className="border-b border-border">
+            <CardTitle>Konsultasi Psikolog</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 pt-3">
+            {psychSuccess && (
+              <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary-soft px-3 py-3">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Check className="h-4 w-4" strokeWidth={3} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{psychSuccess.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {psychSuccess.detail}
+                  </p>
+                </div>
+              </div>
+            )}
+            <div className="rounded-lg border border-border bg-muted/40 px-3 py-3">
+              <p className="text-sm font-semibold">{psych.assessment.name}</p>
+              <div className="mt-2 flex flex-col gap-1.5 text-sm text-muted-foreground">
+                {psych.psychologist ? (
+                  <p>
+                    Psikolog:{" "}
+                    <span className="font-medium text-foreground">
+                      {psych.psychologist.name}
+                    </span>
+                  </p>
+                ) : null}
+                {psych.assessment.location && (
+                  <p>
+                    Lokasi:{" "}
+                    <span className="text-foreground">
+                      {psych.assessment.location}
+                    </span>
+                  </p>
+                )}
+              </div>
+            </div>
+            {!psych.psychologist || psych.assigned === false ? (
+              <div className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+                <Badge variant="warning" className="mb-2">
+                  Belum asesmen
+                </Badge>
+                <p className="text-sm text-muted-foreground">
+                  Anak belum masuk daftar asesmen psikolog. Silakan hubungi
+                  sekolah jika menurut Anda seharusnya ikut.
+                </p>
+              </div>
+            ) : psych.appointment ? (
+              <>
+                <div className="rounded-lg border border-primary/20 bg-primary-soft/40 px-3 py-3">
+                  <div className="flex min-w-0 flex-wrap items-start gap-x-2 gap-y-1">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Jadwal meeting
+                    </p>
+                    <Badge className="ml-auto shrink-0" variant="default">
+                      Terjadwal
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-sm font-medium">
+                    {formatDateTimeWeekday(psych.appointment.startAt)}
+                  </p>
+                </div>
+                {psychCanChange ? (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button
+                      size="sm"
+                      onClick={() => setPsychBookMode("reschedule")}
+                    >
+                      Ubah jadwal
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setPsychCancelError(null);
+                        setPsychCancelOpen(true);
+                      }}
+                    >
+                      Batalkan
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                    Kurang dari 1 jam sebelum meeting — tidak bisa diubah atau
+                    dibatalkan.
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
+                  {psych.slots.length === 0
+                    ? "Belum ada jadwal tersedia. Cek berkala."
+                    : `${psych.slots.length} waktu tersedia.`}
+                </p>
+                <Button
+                  size="sm"
+                  className="self-start"
+                  disabled={psych.slots.length === 0}
+                  onClick={() => setPsychBookMode("book")}
+                >
+                  Pilih jadwal
+                </Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {psych?.psychologist && psychBookMode && (
+        <PsychBookingModal
+          open
+          mode={psychBookMode}
+          onClose={() => setPsychBookMode(null)}
+          status={{ ...psych, psychologist: psych.psychologist }}
+          onChanged={refreshPsych}
+          onSuccess={({ kind, startAt }) =>
+            setPsychSuccess({
+              title:
+                kind === "reschedule"
+                  ? "Jadwal berhasil diubah"
+                  : "Meeting sudah terjadwal",
+              detail: formatDateTimeWeekday(startAt),
+            })
+          }
+        />
+      )}
+
+      <AlertDialog
+        open={psychCancelOpen}
+        onOpenChange={(open) => {
+          if (!open && !psychCancelBusy) {
+            setPsychCancelOpen(false);
+            setPsychCancelError(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Batalkan meeting?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {psych?.appointment
+                ? `Meeting pada ${formatDateTimeWeekday(psych.appointment.startAt)} akan dibatalkan. Pembatalan paling lambat 1 jam sebelum meeting.`
+                : "Pembatalan paling lambat 1 jam sebelum meeting."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {psychCancelError && <ErrorAlert message={psychCancelError} />}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={psychCancelBusy}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={psychCancelBusy}
+              onClick={(e) => {
+                e.preventDefault();
+                setPsychCancelBusy(true);
+                setPsychCancelError(null);
+                kindyStudentApi
+                  .cancelPsych()
+                  .then(() => {
+                    setPsychCancelOpen(false);
+                    setPsychSuccess({
+                      title: "Meeting berhasil dibatalkan",
+                      detail: psych?.appointment
+                        ? formatDateTimeWeekday(psych.appointment.startAt)
+                        : "Jadwal dibuka kembali",
+                    });
+                    refreshPsych();
+                  })
+                  .catch((err) => {
+                    setPsychCancelError(
+                      err instanceof ApiError
+                        ? err.message
+                        : "Gagal membatalkan. Coba lagi.",
+                    );
+                  })
+                  .finally(() => setPsychCancelBusy(false));
+              }}
+            >
+              Batalkan meeting
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {!isLunas && (
         <Card style={{ order: hasOverdue ? 0 : 10 }}>
           <CardHeader className="flex-row items-center justify-between gap-3 border-b border-border">

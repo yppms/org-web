@@ -146,14 +146,26 @@ export default function ProfileSection({
   openBankSignal = 0,
   onAvatarClick,
 }: ProfileSectionProps) {
-  const [modal, setModal] = useState<null | "bank">(null);
+  const [modal, setModal] = useState<null | "bank" | "guardian">(null);
   const [finEnt, setFinEnt] = useState(profile.finEnt || "");
   const [finNum, setFinNum] = useState(profile.finNum || "");
   const [finName, setFinName] = useState(profile.finName || "");
+  const [guardianName, setGuardianName] = useState(profile.guardianName || "");
+  const [guardianPhone, setGuardianPhone] = useState("");
+  const [guardianEmail, setGuardianEmail] = useState(profile.email || "");
   const [error, setError] = useState<string | null>(null);
   const [isSavingBank, setIsSavingBank] = useState(false);
+  const [isSavingGuardian, setIsSavingGuardian] = useState(false);
   const [showWifiPass, setShowWifiPass] = useState(false);
   const [wifiCopied, setWifiCopied] = useState(false);
+
+  /** Show `08…` in the form; API stores `628…`. */
+  const phoneForInput = (raw: string | null | undefined) => {
+    if (!raw) return "";
+    const digits = raw.replace(/\D/g, "");
+    if (digits.startsWith("62")) return `0${digits.slice(2)}`;
+    return digits;
+  };
 
   const { data: facility, isLoading: isLoadingFacility } = useApi<FacilityInfo>(
     () => orgApi.getFacility(),
@@ -185,6 +197,14 @@ export default function ProfileSection({
     setModal("bank");
   };
 
+  const openGuardianModal = () => {
+    setGuardianName(profile.guardianName || "");
+    setGuardianPhone(phoneForInput(profile.phone));
+    setGuardianEmail(profile.email || "");
+    setError(null);
+    setModal("guardian");
+  };
+
   // External trigger (from the withdraw flow) to open the bank dialog.
   useEffect(() => {
     if (openBankSignal > 0) openBankModal();
@@ -192,6 +212,7 @@ export default function ProfileSection({
   }, [openBankSignal]);
 
   const closeModal = () => {
+    if (isSavingBank || isSavingGuardian) return;
     setModal(null);
     setError(null);
   };
@@ -229,6 +250,45 @@ export default function ProfileSection({
       setIsSavingBank(false);
     }
   };
+
+  const handleGuardianSave = async () => {
+    if (!guardianName.trim() || !guardianPhone.trim()) {
+      setError("Nama dan nomor telepon wajib diisi");
+      return;
+    }
+    setIsSavingGuardian(true);
+    setError(null);
+    try {
+      const res = await kindyStudentApi.setGuardianInfo({
+        guardianName: guardianName.trim(),
+        phone: guardianPhone.trim(),
+        email: guardianEmail.trim() || null,
+      });
+      onUpdate({
+        ...profile,
+        guardianName: res.data?.guardianName ?? guardianName.trim(),
+        phone: res.data?.phone ?? profile.phone,
+        email: res.data?.email ?? null,
+      });
+      setModal(null);
+    } catch (err) {
+      if (onError) onError(err);
+      else
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Gagal memperbarui data wali santri",
+        );
+    } finally {
+      setIsSavingGuardian(false);
+    }
+  };
+
+  const hasGuardianInfo = !!(
+    profile.guardianName ||
+    profile.phone ||
+    profile.email
+  );
 
   return (
     <>
@@ -276,24 +336,38 @@ export default function ProfileSection({
             <CardTitle>Wali Santri</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4 pt-3">
-            {(profile.guardianName || profile.phone || profile.email) && (
-              <div>
-                {profile.guardianName && (
-                  <Row label="Nama" value={profile.guardianName} />
-                )}
-                {profile.phone && (
-                  <Row
-                    label="Nomor Telepon"
-                    value={formatPhone(profile.phone)}
-                    mono
-                    wrap
-                  />
-                )}
-                {profile.email && (
-                  <Row label="Email" value={profile.email} wrap />
-                )}
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <MicroLabel flush>Data kontak</MicroLabel>
+                <Button size="sm" variant="outline" onClick={openGuardianModal}>
+                  {hasGuardianInfo ? "Ubah" : "Tambah"}
+                </Button>
               </div>
-            )}
+              {hasGuardianInfo ? (
+                <div className="mt-1.5">
+                  {profile.guardianName && (
+                    <Row label="Nama" value={profile.guardianName} />
+                  )}
+                  {profile.phone && (
+                    <Row
+                      label="Nomor Telepon"
+                      value={formatPhone(profile.phone)}
+                      mono
+                      wrap
+                    />
+                  )}
+                  {profile.email ? (
+                    <Row label="Email" value={profile.email} wrap />
+                  ) : (
+                    <Row label="Email" value="—" />
+                  )}
+                </div>
+              ) : (
+                <p className="py-3 text-center text-[13px] text-muted-foreground">
+                  Belum ada data kontak wali santri.
+                </p>
+              )}
+            </div>
             <div>
               <div className="flex items-center justify-between gap-3">
                 <MicroLabel flush>Rekening penerimaan</MicroLabel>
@@ -432,6 +506,73 @@ export default function ProfileSection({
         )}
 
       </div>
+
+      {/* Guardian contact dialog */}
+      <Modal
+        open={modal === "guardian"}
+        onClose={closeModal}
+        dismissable={!isSavingGuardian}
+        title={hasGuardianInfo ? "Ubah Data Kontak" : "Tambah Data Kontak"}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={closeModal}
+              disabled={isSavingGuardian}
+            >
+              Batal
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleGuardianSave}
+              disabled={isSavingGuardian}
+            >
+              {isSavingGuardian && (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              )}
+              Simpan
+            </Button>
+          </>
+        }
+      >
+        <p className="mb-3 text-[13px] text-muted-foreground">
+          Nama, telepon, dan email wali santri untuk hubungi sekolah.
+        </p>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Label>Nama</Label>
+            <Input
+              value={guardianName}
+              onChange={(e) => setGuardianName(e.target.value)}
+              placeholder="Nama wali santri"
+              disabled={isSavingGuardian}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label>Nomor Telepon</Label>
+            <Input
+              value={guardianPhone}
+              onChange={(e) => setGuardianPhone(e.target.value)}
+              placeholder="081234567890"
+              inputMode="tel"
+              className="font-mono"
+              disabled={isSavingGuardian}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label>Email</Label>
+            <Input
+              type="email"
+              value={guardianEmail}
+              onChange={(e) => setGuardianEmail(e.target.value)}
+              placeholder="nama@contoh.com"
+              disabled={isSavingGuardian}
+            />
+          </div>
+          {error && <ErrorAlert message={error} />}
+        </div>
+      </Modal>
 
       {/* Bank dialog */}
       <Modal

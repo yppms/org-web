@@ -162,6 +162,69 @@ export const formatDateTime = (dateString: string): string => {
   return `${formatDate(dateString)} ${hh}:${mm}`;
 };
 
+const WEEKDAYS_ID = [
+  'Minggu',
+  'Senin',
+  'Selasa',
+  'Rabu',
+  'Kamis',
+  'Jumat',
+  'Sabtu',
+];
+
+const asLocalDate = (dateString: string): Date => {
+  // Plain `YYYY-MM-DD` → noon local so the weekday/day never slips across TZ.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    return new Date(`${dateString}T12:00:00`);
+  }
+  return new Date(dateString);
+};
+
+const formatClock = (date: Date): string => {
+  const hh = date.getHours().toString().padStart(2, '0');
+  const mm = date.getMinutes().toString().padStart(2, '0');
+  return `${hh}:${mm}`;
+};
+
+/** "Rabu, 15-Des-26" — weekday + `formatDate`. */
+export const formatDateWeekday = (dateString: string): string => {
+  const date = asLocalDate(dateString);
+  const day = date.getDate();
+  const year = date.getFullYear().toString().slice(-2);
+  const month = MONTHS_ID[date.getMonth()];
+  return `${WEEKDAYS_ID[date.getDay()]}, ${day}-${month}-${year}`;
+};
+
+/** "Rabu, 2 Desember 2026" — weekday + full calendar date. */
+export const formatCalendarDateWeekday = (value: string): string => {
+  const ymd = value.slice(0, 10);
+  const date = asLocalDate(ymd);
+  return `${WEEKDAYS_ID[date.getDay()]}, ${formatCalendarDate(ymd)}`;
+};
+
+/** "Rabu, 15-Des-26 13:00". */
+export const formatDateTimeWeekday = (dateString: string): string => {
+  const date = asLocalDate(dateString);
+  return `${formatDateWeekday(dateString)} ${formatClock(date)}`;
+};
+
+/**
+ * Same calendar day: "Rabu, 1-Des-26 13:00 s.d. 14:30".
+ * Crossing midnight: both ends fully labelled.
+ */
+export const formatDateTimeRange = (start: string, end: string): string => {
+  const s = asLocalDate(start);
+  const e = asLocalDate(end);
+  const sameDay =
+    s.getFullYear() === e.getFullYear() &&
+    s.getMonth() === e.getMonth() &&
+    s.getDate() === e.getDate();
+  if (sameDay) {
+    return `${formatDateWeekday(start)} ${formatClock(s)} s.d. ${formatClock(e)}`;
+  }
+  return `${formatDateTimeWeekday(start)} s.d. ${formatDateTimeWeekday(end)}`;
+};
+
 /**
  * An Indonesian mobile number for display, e.g. "6281234567890" →
  * "0812-3456-7890". The backend stores digits only with the country code (the

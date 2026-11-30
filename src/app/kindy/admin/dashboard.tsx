@@ -14,6 +14,7 @@ import InfaqSection from "./components/InfaqSection";
 import OutstandingSection from "./components/OutstandingSection";
 import SetorSection from "./components/SetorSection";
 import CalendarSection from "./components/CalendarSection";
+import PsychSection from "./components/PsychSection";
 type Section =
   | "payment"
   | "invoice"
@@ -24,7 +25,8 @@ type Section =
   | "infaq"
   | "outstanding"
   | "setor"
-  | "calendar";
+  | "calendar"
+  | "psych";
 
 interface SectionConfig {
   key: Section;
@@ -40,6 +42,7 @@ const allSections: SectionConfig[] = [
   { key: "infaq", endpoint: "/kindy/admin/student/infaq" },
   { key: "setor", endpoint: "/kindy/admin/setor" },
   { key: "calendar", endpoint: "/kindy/admin/calendar" },
+  { key: "psych", endpoint: "/kindy/admin/psych/assessments" },
   { key: "stamp", endpoint: "/kindy/admin/wa" },
   { key: "openas", endpoint: "/kindy/admin/student" },
 ];
@@ -129,6 +132,8 @@ export default function KindyAdminDashboard() {
         )}
         {activeSection === "calendar" &&
           accessibleSections.includes("calendar") && <CalendarSection />}
+        {activeSection === "psych" &&
+          accessibleSections.includes("psych") && <PsychSection />}
       </main>
     </div>
   );

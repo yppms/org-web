@@ -12,7 +12,8 @@ type Section =
   | "infaq"
   | "outstanding"
   | "setor"
-  | "calendar";
+  | "calendar"
+  | "psych";
 
 interface NavigationProps {
   activeSection: Section;
@@ -29,6 +30,7 @@ const allItems: { key: Section; label: string }[] = [
   { key: "infaq", label: "Infaq" },
   { key: "setor", label: "Setor" },
   { key: "calendar", label: "Kalender" },
+  { key: "psych", label: "Psikolog" },
   { key: "stamp", label: "Stamp" },
   { key: "openas", label: "Buka" },
 ];

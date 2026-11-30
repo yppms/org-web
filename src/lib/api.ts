@@ -1,5 +1,23 @@
 // API utility functions for Kindy Student portal
-import type { AdminRefund, CalendarEvent, CalendarEventInput, FacilityInfo, HarianDay, HarianIndexEntry, StudentAttendance, StudentInvoices } from './types';
+import type {
+  AdminRefund,
+  CalendarEvent,
+  CalendarEventInput,
+  FacilityInfo,
+  HarianDay,
+  HarianIndexEntry,
+  PsychAssessment,
+  PsychAssessmentDetail,
+  PsychAssessmentInput,
+  PsychAssignment,
+  PsychAppointment,
+  PsychAvailability,
+  PsychPublicOverview,
+  PsychStatus,
+  Psychologist,
+  StudentAttendance,
+  StudentInvoices,
+} from './types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL
 
@@ -100,6 +118,19 @@ export const kindyStudentApi = {
       method: 'PATCH',
       body: JSON.stringify({ ent, num, name }),
     }),
+  setGuardianInfo: (data: {
+    guardianName: string;
+    phone: string;
+    email?: string | null;
+  }) =>
+    apiCall<{
+      guardianName: string;
+      phone: string;
+      email: string | null;
+    }>('/kindy/student/me/guardian', {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
   changeLanguage: (lang: 'EN' | 'ID') =>
     apiCall('/kindy/student/me/lang', {
       method: 'PATCH',
@@ -140,6 +171,21 @@ export const kindyStudentApi = {
   getCalendar: () => apiCall<CalendarEvent[]>('/kindy/student/calendar'),
   // Absensi (attendance): every registered day, oldest first, for the calendar.
   getAttendance: () => apiCall<StudentAttendance[]>('/kindy/student/attendance'),
+
+  // Asesmen psikologi / meeting konsultasi
+  getPsychStatus: () => apiCall<PsychStatus | null>('/kindy/student/psych'),
+  bookPsych: (data: { startAt: string }) =>
+    apiCall<PsychAppointment>('/kindy/student/psych', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  reschedulePsych: (data: { startAt: string }) =>
+    apiCall<PsychAppointment>('/kindy/student/psych', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  cancelPsych: () =>
+    apiCall<PsychAppointment>('/kindy/student/psych', { method: 'DELETE' }),
 };
 
 // Kindy Admin API endpoints
@@ -326,6 +372,116 @@ export const kindyAdminApi = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+
+  // Asesmen psikologi
+  getPsychAssessments: () =>
+    apiCall<PsychAssessment[]>('/kindy/admin/psych/assessments'),
+  getPsychAssessment: (id: string) =>
+    apiCall<PsychAssessmentDetail>(`/kindy/admin/psych/assessments/${id}`),
+  addPsychAssessment: (data: PsychAssessmentInput) =>
+    apiCall<PsychAssessment>('/kindy/admin/psych/assessments', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updatePsychAssessment: (id: string, data: PsychAssessmentInput) =>
+    apiCall<PsychAssessment>(`/kindy/admin/psych/assessments/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  regeneratePsychToken: (id: string) =>
+    apiCall<PsychAssessment>(`/kindy/admin/psych/assessments/${id}/token`, {
+      method: 'POST',
+    }),
+  deletePsychAssessment: (id: string) =>
+    apiCall(`/kindy/admin/psych/assessments/${id}`, { method: 'DELETE' }),
+  addPsychologist: (data: { assessmentId: string; name: string }) =>
+    apiCall<Psychologist>('/kindy/admin/psych/psychologists', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updatePsychologist: (id: string, data: { name: string }) =>
+    apiCall<Psychologist>(`/kindy/admin/psych/psychologists/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  deletePsychologist: (id: string) =>
+    apiCall(`/kindy/admin/psych/psychologists/${id}`, { method: 'DELETE' }),
+  setPsychAssignments: (data: {
+    assessmentId: string;
+    psychologistId: string;
+    studentNames: string[];
+  }) =>
+    apiCall<PsychAssignment[]>('/kindy/admin/psych/assignments', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  addPsychAvailability: (data: {
+    assessmentId: string;
+    psychologistId: string;
+    startAt: string;
+    endAt: string;
+  }) =>
+    apiCall<PsychAvailability>('/kindy/admin/psych/availabilities', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updatePsychAvailability: (
+    id: string,
+    data: { startAt: string; endAt: string },
+  ) =>
+    apiCall<PsychAvailability>(`/kindy/admin/psych/availabilities/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  deletePsychAvailability: (id: string) =>
+    apiCall(`/kindy/admin/psych/availabilities/${id}`, { method: 'DELETE' }),
+  getPsychAppointments: (assessmentId?: string) =>
+    apiCall<PsychAppointment[]>(
+      assessmentId
+        ? `/kindy/admin/psych/appointments?assessmentId=${encodeURIComponent(assessmentId)}`
+        : '/kindy/admin/psych/appointments',
+    ),
+};
+
+/** Public psychologist schedule page (shared token, no cookie auth). */
+export const psychPublicApi = {
+  getOverview: (token: string) =>
+    apiCall<PsychPublicOverview>(`/kindy/psych/public/${encodeURIComponent(token)}`),
+  setEmail: (token: string, data: { psychologistId: string; email: string | null }) =>
+    apiCall<Psychologist>(`/kindy/psych/public/${encodeURIComponent(token)}/psychologist`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  setAssignments: (
+    token: string,
+    data: { psychologistId: string; studentNames: string[] },
+  ) =>
+    apiCall<PsychAssignment[]>(
+      `/kindy/psych/public/${encodeURIComponent(token)}/assignments`,
+      { method: 'PUT', body: JSON.stringify(data) },
+    ),
+  addAvailability: (
+    token: string,
+    data: { psychologistId: string; startAt: string; endAt: string },
+  ) =>
+    apiCall<PsychAvailability>(
+      `/kindy/psych/public/${encodeURIComponent(token)}/availabilities`,
+      { method: 'POST', body: JSON.stringify(data) },
+    ),
+  updateAvailability: (
+    token: string,
+    id: string,
+    data: { startAt: string; endAt: string },
+  ) =>
+    apiCall<PsychAvailability>(
+      `/kindy/psych/public/${encodeURIComponent(token)}/availabilities/${id}`,
+      { method: 'PUT', body: JSON.stringify(data) },
+    ),
+  deleteAvailability: (token: string, id: string) =>
+    apiCall(
+      `/kindy/psych/public/${encodeURIComponent(token)}/availabilities/${id}`,
+      { method: 'DELETE' },
+    ),
 };
 
 // Org API endpoints

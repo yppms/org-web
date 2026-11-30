@@ -106,46 +106,60 @@ export default function CalendarSection({
         )}
       </Card>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1.5 px-1">
-        {CATEGORIES.map((category) => {
-          const meta = CATEGORY_META[category];
-          const holiday = category === "HOLIDAY";
-          return (
-            <span
-              key={category}
-              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
-            >
-              <span
-                className={cn(
-                  "h-3 w-3 shrink-0",
-                  holiday
-                    ? cn(meta.soft, "border border-destructive/30")
-                    : cn("rounded border-[1.5px]", meta.border),
-                )}
-              />
-              {holiday ? "Libur" : meta.label}
-            </span>
-          );
-        })}
-        {ATTENDANCE_STATUSES.map((status) => {
-          const meta = ATTENDANCE_META[status];
-          return (
-            <span
-              key={status}
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground"
-            >
-              <meta.icon
-                className={cn("h-3.5 w-3.5 shrink-0", meta.text)}
-                strokeWidth={2.5}
-                aria-hidden
-              />
-              {meta.label}
-            </span>
-          );
-        })}
-      </div>
-
       <UpcomingEvents events={next} today={today} onPick={jumpTo} />
+
+      <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 shadow-card">
+        <div className="flex flex-col gap-1.5">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            Agenda
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORIES.map((category) => {
+              const meta = CATEGORY_META[category];
+              const holiday = category === "HOLIDAY";
+              return (
+                <span
+                  key={category}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs text-foreground"
+                >
+                  <span
+                    className={cn(
+                      "h-2.5 w-2.5 shrink-0",
+                      holiday
+                        ? cn(meta.soft, "border border-destructive/30")
+                        : cn("rounded-sm border-[1.5px]", meta.border),
+                    )}
+                  />
+                  {holiday ? "Libur" : meta.label}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            Kehadiran
+          </p>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            {ATTENDANCE_STATUSES.map((status) => {
+              const meta = ATTENDANCE_META[status];
+              return (
+                <span
+                  key={status}
+                  className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs text-foreground"
+                >
+                  <meta.icon
+                    className={cn("h-3.5 w-3.5 shrink-0", meta.text)}
+                    strokeWidth={2.5}
+                    aria-hidden
+                  />
+                  <span className="truncate">{meta.label}</span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
       {openDay && openRecord && (
         <DaySheet

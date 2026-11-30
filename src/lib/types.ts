@@ -549,3 +549,106 @@ export interface CalendarEventInput {
   startDate: string;
   endDate: string;
 }
+
+// ---------------------------------------------------------------------------
+// Asesmen psikologi / meeting konsultasi
+// ---------------------------------------------------------------------------
+
+export interface PsychAssessment {
+  id: string;
+  name: string;
+  location: string | null;
+  /** Inclusive `YYYY-MM-DD`. */
+  startDate: string;
+  endDate: string;
+  durationMinutes: number;
+  publicToken: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Psychologist {
+  id: string;
+  name: string;
+  /** Set by the psychologist on the public page for email notifications. */
+  email: string | null;
+  assessmentId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PsychAssignment {
+  id: string;
+  assessmentId: string;
+  psychologistId: string;
+  kindyStudentName: string;
+  psychologist?: Psychologist;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PsychAvailability {
+  id: string;
+  assessmentId: string;
+  psychologistId: string;
+  startAt: string;
+  endAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PsychAppointment {
+  id: string;
+  assessmentId: string;
+  psychologistId: string;
+  kindyStudentName: string;
+  startAt: string;
+  endAt: string;
+  status: 'BOOKED' | 'CANCELLED';
+  psychologist?: Psychologist;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PsychAssessmentDetail extends PsychAssessment {
+  psychologists: Psychologist[];
+  assignments: PsychAssignment[];
+  availabilities: PsychAvailability[];
+  appointments: PsychAppointment[];
+}
+
+export interface PsychSlot {
+  startAt: string;
+  endAt: string;
+}
+
+/** Parent portal: active assessment context, or null when none applies. */
+export interface PsychStatus {
+  assessment: PsychAssessment;
+  /** Null when the assessment period is open but this child is not assigned yet. */
+  psychologist: Psychologist | null;
+  appointment: PsychAppointment | null;
+  /** Cancel/reschedule allowed only while more than 1 hour remains. */
+  canChange: boolean;
+  /** False = child not on a psychologist's list for this assessment. */
+  assigned: boolean;
+  slots: PsychSlot[];
+}
+
+export interface PsychPublicOverview {
+  assessment: PsychAssessment;
+  psychologists: Psychologist[];
+  availabilities: PsychAvailability[];
+  appointments: PsychAppointment[];
+  assignments: PsychAssignment[];
+  /** Roster for assigning children (id + name only). */
+  students: AdminStudent[];
+}
+
+export interface PsychAssessmentInput {
+  name: string;
+  location?: string | null;
+  startDate: string;
+  endDate: string;
+  durationMinutes: number;
+}

@@ -412,15 +412,9 @@ export default function HomeSection({
               </div>
             </div>
             {!psych.psychologist || psych.assigned === false ? (
-              <div className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
-                <Badge variant="warning" className="mb-2">
-                  Belum asesmen
-                </Badge>
-                <p className="text-sm text-muted-foreground">
-                  Anak belum masuk daftar asesmen psikolog. Silakan hubungi
-                  sekolah jika menurut Anda seharusnya ikut.
-                </p>
-              </div>
+              <p className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
+                Belum ada jadwal tersedia. Cek berkala.
+              </p>
             ) : psych.appointment ? (
               <>
                 <div className="rounded-lg border border-primary/20 bg-primary-soft/40 px-3 py-3">

@@ -166,8 +166,8 @@ export default function CalendarFormModal({
             </div>
             <p className="text-xs text-muted-foreground">
               Libur = tidak ada sekolah (tanggal diblok merah). Akademik =
-              kegiatan sekolah lainnya: hari pertama, penerimaan rapor, outing,
-              pentas.
+              tonggak sekolah: hari pertama, penerimaan rapor. Kegiatan =
+              outing, pentas, field trip.
             </p>
           </div>
 

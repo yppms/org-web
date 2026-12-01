@@ -19,6 +19,7 @@ import {
 } from "@/lib/types";
 import {
   addressOf,
+  formatCalendarDateWeekday,
   formatCurrency,
   formatDate,
   formatDateTimeWeekday,
@@ -166,11 +167,9 @@ const newest = <T extends { no: number }>(rows: T[]): T | undefined =>
  * Beranda — the landing tab. Composes a summary of every other tab: what is
  * owed, the latest daily report, and recent money movement.
  *
- * Card order is driven by urgency rather than a fixed layout: an overdue bill
- * jumps to the top, and when nothing is overdue the bill sinks below the
- * report, because on a normal day the thing a parent opens this for is what
- * their child did today. The next calendar event sits under the report, and
- * jumps above everything once it is a week away or already under way.
+ * Card order is driven by urgency rather than a fixed layout: any outstanding
+ * bill is always first (above psych and agenda). The next calendar event sits
+ * under the report, and jumps up once it is a week away or already under way.
  */
 export default function HomeSection({
   profile,
@@ -194,13 +193,18 @@ export default function HomeSection({
     detail: string;
   }>(null);
 
-  // The single next event on the school calendar.
+  // Next calendar event that has not already started as a multi-day span —
+  // "Sedang berlangsung" stays on the Kalender tab, not this card.
   const today = useMemo(() => todayYmd(), []);
   const calendar = useApi<CalendarEvent[]>(() => kindyStudentApi.getCalendar());
-  const nextEvent = useMemo(
-    () => upcoming(calendar.data ?? [], today)[0] ?? null,
-    [calendar.data, today],
-  );
+  const nextEvent = useMemo(() => {
+    const list = upcoming(calendar.data ?? [], today);
+    return (
+      list.find(
+        (event) => countdownLabel(event, today) !== "Sedang berlangsung",
+      ) ?? null
+    );
+  }, [calendar.data, today]);
   const eventSoon =
     !!nextEvent &&
     (isNow(countdownLabel(nextEvent, today)) ||
@@ -376,7 +380,7 @@ export default function HomeSection({
           <CardHeader className="border-b border-border">
             <CardTitle>Psikolog & Orang Tua</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3 pt-3">
+          <CardContent className="flex flex-col gap-3.5 pt-4">
             {psychSuccess && (
               <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary-soft px-3 py-3">
                 <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -390,48 +394,45 @@ export default function HomeSection({
                 </div>
               </div>
             )}
-            <div className="rounded-lg border border-border bg-muted/40 px-3 py-3">
-              <p className="text-sm font-semibold">{psych.assessment.name}</p>
-              <div className="mt-2 flex flex-col gap-1.5 text-sm text-muted-foreground">
-                {psych.psychologist ? (
-                  <p>
-                    Psikolog:{" "}
-                    <span className="font-medium text-foreground">
-                      {psych.psychologist.name}
-                    </span>
-                  </p>
-                ) : null}
-                {psych.assessment.location && (
-                  <p>
-                    Lokasi:{" "}
-                    <span className="text-foreground">
-                      {psych.assessment.location}
-                    </span>
-                  </p>
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="text-sm font-semibold">
+                  {psych.assessment.name}
+                </p>
+                {psych.appointment && (
+                  <Badge variant="default">Terjadwal</Badge>
                 )}
               </div>
-            </div>
-            {!psych.psychologist || psych.assigned === false ? (
-              <p className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
-                Belum ada jadwal tersedia. Cek berkala.
+              <p className="text-xs text-muted-foreground">
+                Periode:{" "}
+                {formatCalendarDateWeekday(psych.assessment.startDate)}
+                {" – "}
+                {formatCalendarDateWeekday(psych.assessment.endDate)}
+                {psych.psychologist && (
+                  <>
+                    {" · "}
+                    Psikolog:{" "}
+                    <span className="font-semibold text-foreground">
+                      {psych.psychologist.name}
+                    </span>
+                  </>
+                )}
+                {psych.assessment.location && (
+                  <> · Lokasi: {psych.assessment.location}</>
+                )}
               </p>
-            ) : psych.appointment ? (
+            </div>
+            {psych.appointment ? (
               <>
-                <div className="rounded-lg border border-primary/20 bg-primary-soft/40 px-3 py-3">
-                  <div className="flex min-w-0 flex-wrap items-start gap-x-2 gap-y-1">
-                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Jadwal meeting
-                    </p>
-                    <Badge className="ml-auto shrink-0" variant="default">
-                      Terjadwal
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-sm font-medium">
-                    {formatDateTimeWeekday(psych.appointment.startAt)}
-                  </p>
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-semibold text-foreground">
+                    Meeting
+                  </span>
+                  {" · "}
+                  {formatDateTimeWeekday(psych.appointment.startAt)}
+                </p>
                 {psychCanChange ? (
-                  <div className="flex flex-wrap gap-2 pt-1">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
                       onClick={() => setPsychBookMode("reschedule")}
@@ -450,7 +451,7 @@ export default function HomeSection({
                     </Button>
                   </div>
                 ) : (
-                  <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">
                     Kurang dari 1 jam sebelum meeting — tidak bisa diubah atau
                     dibatalkan.
                   </p>
@@ -458,15 +459,21 @@ export default function HomeSection({
               </>
             ) : (
               <>
-                <p className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
-                  {psych.slots.length === 0
+                <p className="text-[13px] leading-relaxed text-muted-foreground">
+                  {!psych.psychologist ||
+                  psych.assigned === false ||
+                  psych.slots.length === 0
                     ? "Belum ada jadwal tersedia. Cek berkala."
                     : `${psych.slots.length} waktu tersedia.`}
                 </p>
                 <Button
                   size="sm"
                   className="self-start"
-                  disabled={psych.slots.length === 0}
+                  disabled={
+                    !psych.psychologist ||
+                    psych.assigned === false ||
+                    psych.slots.length === 0
+                  }
                   onClick={() => setPsychBookMode("book")}
                 >
                   Pilih jadwal
@@ -552,7 +559,7 @@ export default function HomeSection({
       </AlertDialog>
 
       {!isLunas && (
-        <Card style={{ order: hasOverdue ? 0 : 10 }}>
+        <Card style={{ order: -3 }}>
           <CardHeader className="flex-row items-center justify-between gap-3 border-b border-border">
             <CardTitle>Tagihan</CardTitle>
             <CardLink

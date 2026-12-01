@@ -525,7 +525,7 @@ export interface HarianIndexEntry {
  * Holidays (no school), academic milestones (first day, report cards) and
  * school events (outings).
  */
-export type CalendarCategory = 'HOLIDAY' | 'ACADEMIC';
+export type CalendarCategory = 'HOLIDAY' | 'ACADEMIC' | 'ACTIVITY';
 
 export interface CalendarEvent {
   id: string;

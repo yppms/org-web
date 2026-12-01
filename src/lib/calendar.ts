@@ -6,11 +6,11 @@ import { addDays, daysBetween, isWithin, mondayOf, todayYmd } from "./harian";
 // section. Dates are `YYYY-MM-DD` strings throughout, compared as strings.
 
 /**
- * Label and colour tokens per category — the same two everywhere.
+ * Label and colour tokens per category — the same set everywhere.
  *
- * On the parent's month grid a holiday fills its dates (`soft`), while an
- * academic event only outlines its own (`border`): the child still comes to
- * school.
+ * On the parent's month grid a holiday fills its dates (`soft`), while
+ * akademik/kegiatan only outline their own (`border`): the child still
+ * comes to school.
  * The small text on the grid uses the `-strong` shade (`text`, `chip`)
  * because the base shade is too light to read at 10px.
  */
@@ -19,7 +19,7 @@ export const CATEGORY_META: Record<
   {
     label: string;
     /** Badge variant. */
-    badge: "destructive" | "default";
+    badge: "destructive" | "default" | "warning";
     /** Solid dot in legends and the admin list. */
     dot: string;
     /** Tinted fill (the holiday block, the active outline). */
@@ -50,11 +50,23 @@ export const CATEGORY_META: Record<
     chip: "bg-primary-strong",
     border: "border-primary",
   },
+  ACTIVITY: {
+    label: "Kegiatan",
+    badge: "warning",
+    dot: "bg-warning",
+    soft: "bg-warning-soft",
+    text: "text-warning-strong",
+    chip: "bg-warning-strong",
+    border: "border-warning",
+  },
 };
 
-// HOLIDAY is every day off, national or the school's own; ACADEMIC is
-// everything else on the school calendar (first day, report cards, outings).
-export const CATEGORIES: CalendarCategory[] = ["HOLIDAY", "ACADEMIC"];
+// HOLIDAY = day off; ACADEMIC = school milestones; ACTIVITY = outing/pentas/etc.
+export const CATEGORIES: CalendarCategory[] = [
+  "HOLIDAY",
+  "ACADEMIC",
+  "ACTIVITY",
+];
 
 export const WEEKDAY_HEADERS = [
   "Sen",

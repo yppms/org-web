@@ -33,9 +33,9 @@ import {
  * How each attendance status is drawn in its date cell: a tick for a day at
  * school, a thermometer for a sick day, a calendar for an excused one (family
  * event, competition), a frown for a day the child didn't want to come, and a
- * plain cross for an older away day with no reason recorded — with the
- * teacher's note under the icon when there is one. Same icons and colours as
- * the teacher app.
+ * plain cross for an older away day with no reason recorded. Icon only on
+ * the grid; the teacher's note is in the day sheet. Same icons and colours
+ * as the teacher app.
  */
 export const ATTENDANCE_META: Record<
   AttendanceStatus,
@@ -398,9 +398,8 @@ function WeekRow({
 
 /**
  * The child's attendance in a date cell, always in the first lane right
- * under the number: the status icon, and under it the teacher's note on an
- * away day, wrapping as it must. On today's green the mark is drawn in the
- * green's foreground.
+ * under the number: status icon only. On today's green the mark is drawn
+ * in the green's foreground.
  */
 function AttendanceMark({
   record,
@@ -417,13 +416,12 @@ function AttendanceMark({
       role="img"
       aria-label={record.note ? `${meta.label}: ${record.note}` : meta.label}
       className={cn(
-        "cal-text pointer-events-none flex flex-col items-center self-start break-words px-0.5 pb-[5px] pt-[3px] text-center font-medium",
+        "cal-text pointer-events-none flex items-center justify-center self-start px-0.5 pb-[5px] pt-[3px]",
         onToday ? "text-primary-foreground" : meta.text,
       )}
       style={{ gridColumn: col + 1, gridRow: 2 }}
     >
       <meta.icon className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
-      {record.note && <span className="mt-0.5">{record.note}</span>}
     </span>
   );
 }

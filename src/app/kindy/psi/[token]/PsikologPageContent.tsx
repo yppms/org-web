@@ -610,7 +610,7 @@ export default function PsikologPageContent() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="w-full border-border bg-slate-50 text-foreground hover:bg-slate-100"
+                        className="w-full"
                         disabled={!!busy}
                         onClick={() => {
                           setActionError(null);
@@ -705,7 +705,7 @@ export default function PsikologPageContent() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="w-full border-border bg-slate-50 text-foreground hover:bg-slate-100"
+                        className="w-full"
                         disabled={!!busy}
                         onClick={() => openAvailDialog(p)}
                       >

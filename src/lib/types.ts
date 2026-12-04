@@ -13,6 +13,8 @@ export interface KindyStudent {
   finEnt: string | null;
   finNum: string | null;
   finName: string | null;
+  /** The school's own register number (8 digits); `nisn` is the national one (10). */
+  nis: string | null;
   nisn: string | null;
   gender: 'MALE' | 'FEMALE' | null;
   /** Calendar date at UTC midnight, e.g. `2020-02-16T00:00:00.000Z`. */

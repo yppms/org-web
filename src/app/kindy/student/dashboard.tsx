@@ -48,16 +48,17 @@ import InvoicesSection from "./components/InvoicesSection";
 import PaymentSection from "./components/PaymentSection";
 import SavingsSection from "./components/SavingsSection";
 import InfaqSection from "./components/InfaqSection";
-import BankRequiredModal from "./components/modals/BankRequiredModal";
 import PaymentConfirmModal from "./components/modals/PaymentConfirmModal";
-import WithdrawModal from "./components/modals/WithdrawModal";
+import WithdrawModal, {
+  type WithdrawFinInfo,
+} from "./components/modals/WithdrawModal";
 import GlobalErrorModal from "./components/modals/GlobalErrorModal";
 
 type GraphTone = "primary" | "info";
 
 /** Cells per contribution-graph block (11 × 3); records past it start a new block. */
 const GRAPH_BLOCK = 33;
-type ModalKind = null | "pay" | "withdraw" | "bank_required";
+type ModalKind = null | "pay" | "withdraw";
 
 const RAMP: Record<GraphTone, string[]> = {
   primary: ["bg-primary/25", "bg-primary/45", "bg-primary/70", "bg-primary"],
@@ -96,7 +97,6 @@ export default function Dashboard() {
   const [isClient, setIsClient] = useState(false);
 
   const [modal, setModal] = useState<ModalKind>(null);
-  const [bankSignal, setBankSignal] = useState(0);
 
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [paymentDate, setPaymentDate] = useState("");
@@ -117,9 +117,18 @@ export default function Dashboard() {
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawSuccess, setWithdrawSuccess] = useState<string | null>(null);
 
-  const [bankInfoIntent, setBankInfoIntent] = useState<
-    "withdraw" | "standalone"
-  >("standalone");
+  // The receiving account, asked for in the withdraw modal when none is saved.
+  const [withdrawFin, setWithdrawFin] = useState<WithdrawFinInfo>({
+    finEnt: "",
+    finNum: "",
+    finName: "",
+  });
+  const needsFinInfo = !(
+    profile?.finEnt &&
+    profile?.finNum &&
+    profile?.finName
+  );
+
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   const showGlobalError = (err: unknown) => {
@@ -130,36 +139,18 @@ export default function Dashboard() {
   };
 
   const handleWithdrawClick = () => {
-    const hasBankInfo = profile?.finEnt && profile?.finNum && profile?.finName;
-    if (!hasBankInfo) {
-      setModal("bank_required");
-      return;
-    }
+    setWithdrawFin({
+      finEnt: profile?.finEnt || "",
+      finNum: profile?.finNum || "",
+      finName: profile?.finName || "",
+    });
     setWithdrawAmount("");
     setWithdrawSuccess(null);
     setModal("withdraw");
   };
 
-  const handleAddBankInfo = () => {
-    setBankInfoIntent("withdraw");
-    setModal(null);
-    setActiveSection("profile");
-    setBankSignal((n) => n + 1);
-  };
-
   const openMedia = (items: HarianMedia[], index: number) =>
     setViewer({ items, index });
-
-  const handleBankInfoAdded = () => {
-    if (bankInfoIntent === "withdraw") {
-      setActiveSection("keuangan");
-      setCurrentTab("saving");
-      setWithdrawAmount("");
-      setWithdrawSuccess(null);
-      setModal("withdraw");
-    }
-    setBankInfoIntent("standalone");
-  };
 
   const openPaymentConfirmModal = () => {
     setPaymentDate("");
@@ -346,9 +337,28 @@ export default function Dashboard() {
       showGlobalError("Saldo tidak cukup untuk biaya admin");
       return;
     }
+    const fin: WithdrawFinInfo = {
+      finEnt: withdrawFin.finEnt.trim(),
+      finNum: withdrawFin.finNum.trim(),
+      finName: withdrawFin.finName.trim(),
+    };
+    if (needsFinInfo && !(fin.finEnt && fin.finNum && fin.finName)) {
+      showGlobalError("Semua informasi rekening dibutuhkan");
+      return;
+    }
     setIsWithdrawing(true);
     setWithdrawSuccess(null);
     try {
+      // The server refuses a withdrawal without an account, so save it first.
+      // If the withdrawal then fails, the account stays saved for the retry.
+      if (needsFinInfo) {
+        await kindyStudentApi.setFinancialInfo(
+          fin.finEnt,
+          fin.finNum,
+          fin.finName,
+        );
+        setProfile((current) => (current ? { ...current, ...fin } : current));
+      }
       await kindyStudentApi.withdrawSaving(amount);
       const statsResponse = await kindyStudentApi.getStats();
       setStats(statsResponse.data);
@@ -708,9 +718,7 @@ export default function Dashboard() {
           <ProfileSection
             profile={profile}
             onUpdate={setProfile}
-            onBankInfoAdded={handleBankInfoAdded}
             onError={showGlobalError}
-            openBankSignal={bankSignal}
             onAvatarClick={
               profile.photoUrl
                 ? () =>
@@ -731,12 +739,6 @@ export default function Dashboard() {
           setViewer((current) => (current ? { ...current, index } : current))
         }
         onClose={() => setViewer(null)}
-      />
-
-      <BankRequiredModal
-        open={modal === "bank_required"}
-        onClose={() => setModal(null)}
-        onAddBankInfo={handleAddBankInfo}
       />
 
       <PaymentConfirmModal
@@ -776,6 +778,9 @@ export default function Dashboard() {
         amount={withdrawAmount}
         onAmountChange={handleWithdrawAmountChange}
         onSetAmount={setWithdrawAmount}
+        needsFinInfo={needsFinInfo}
+        finInfo={withdrawFin}
+        onFinInfoChange={setWithdrawFin}
         isSubmitting={isWithdrawing}
         success={withdrawSuccess}
         onWithdraw={handleWithdraw}

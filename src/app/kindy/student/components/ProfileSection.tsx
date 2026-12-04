@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { KindyStudent, FacilityInfo } from "@/lib/types";
 import {
   addressOf,
@@ -37,10 +37,7 @@ import StudentAvatar from "./StudentAvatar";
 interface ProfileSectionProps {
   profile: KindyStudent;
   onUpdate: (profile: KindyStudent) => void;
-  onBankInfoAdded?: () => void;
   onError?: (error: unknown) => void;
-  /** Incrementing signal from the parent to open the bank dialog (withdraw flow). */
-  openBankSignal?: number;
   /** Opens the profile photo in the fullscreen media viewer. */
   onAvatarClick?: () => void;
 }
@@ -141,9 +138,7 @@ const MicroLabel = ({
 export default function ProfileSection({
   profile,
   onUpdate,
-  onBankInfoAdded,
   onError,
-  openBankSignal = 0,
   onAvatarClick,
 }: ProfileSectionProps) {
   const [modal, setModal] = useState<null | "bank" | "guardian">(null);
@@ -205,12 +200,6 @@ export default function ProfileSection({
     setModal("guardian");
   };
 
-  // External trigger (from the withdraw flow) to open the bank dialog.
-  useEffect(() => {
-    if (openBankSignal > 0) openBankModal();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openBankSignal]);
-
   const closeModal = () => {
     if (isSavingBank || isSavingGuardian) return;
     setModal(null);
@@ -237,7 +226,6 @@ export default function ProfileSection({
         finName: finName.trim(),
       });
       setModal(null);
-      onBankInfoAdded?.();
     } catch (err) {
       if (onError) onError(err);
       else
@@ -330,7 +318,7 @@ export default function ProfileSection({
             and refunds are paid to. Name and email come from the admission
             form, so a student without one shows only the phone (the WhatsApp
             number the portal link is sent to). The account group is always
-            there, because the withdraw flow sends parents here to fill it. */}
+            there, so it can be added or changed outside the withdraw modal. */}
         <Card>
           <CardHeader className="border-b border-border">
             <CardTitle>Wali Santri</CardTitle>

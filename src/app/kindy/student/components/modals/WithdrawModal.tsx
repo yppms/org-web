@@ -5,6 +5,13 @@ import { WithdrawQuota } from "@/lib/types";
 import { formatCurrency, formatDate, formatRupiah } from "@/lib/utils";
 import { Modal, Button, Input, Label, Separator } from "@/components/ui";
 
+/** The receiving account's fields, named as on the profile. */
+export interface WithdrawFinInfo {
+  finEnt: string;
+  finNum: string;
+  finName: string;
+}
+
 interface WithdrawModalProps {
   open: boolean;
   balance: number;
@@ -13,6 +20,10 @@ interface WithdrawModalProps {
   amount: string;
   onAmountChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSetAmount: (value: string) => void;
+  /** No receiving account saved yet: ask for it here, once a withdrawal is possible. */
+  needsFinInfo: boolean;
+  finInfo: WithdrawFinInfo;
+  onFinInfoChange: (value: WithdrawFinInfo) => void;
   isSubmitting: boolean;
   success: string | null;
   onWithdraw: () => void;
@@ -54,6 +65,9 @@ export default function WithdrawModal({
   amount,
   onAmountChange,
   onSetAmount,
+  needsFinInfo,
+  finInfo,
+  onFinInfoChange,
   isSubmitting,
   success,
   onWithdraw,
@@ -84,7 +98,18 @@ export default function WithdrawModal({
   const formOpen = available >= fee && max >= fee;
   const tooSmall = amountNum > 0 && amountNum < fee;
   const tooLarge = amountNum > max;
-  const canSubmit = formOpen && amountNum > 0 && !tooSmall && !tooLarge;
+  const showFinForm = formOpen && needsFinInfo;
+  const finComplete = !!(
+    finInfo.finEnt.trim() &&
+    finInfo.finNum.trim() &&
+    finInfo.finName.trim()
+  );
+  const canSubmit =
+    formOpen &&
+    amountNum > 0 &&
+    !tooSmall &&
+    !tooLarge &&
+    (!showFinForm || finComplete);
   // The breakdown rows, in the invoice list's style.
   // `strong` marks the result line: bold label, larger bold value, rule above.
   const calcRows: {
@@ -287,7 +312,53 @@ export default function WithdrawModal({
             </div>
           </div>
 
-          {/* 4. What leaves the savings. */}
+          {/* 4. Where the money goes, only while no account is saved. */}
+          {showFinForm && (
+            <div className="flex flex-col gap-3">
+              <div>
+                <p className="text-sm font-semibold">Rekening penerimaan</p>
+                <p className="mt-0.5 text-[13px] text-muted-foreground">
+                  Dana penarikan dan refund dikirim ke rekening ini.
+                </p>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Bank / E-Wallet</Label>
+                <Input
+                  value={finInfo.finEnt}
+                  onChange={(e) =>
+                    onFinInfoChange({ ...finInfo, finEnt: e.target.value })
+                  }
+                  placeholder="BCA, BRI, Shopee, GoPay"
+                  disabled={isSubmitting}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Nomor</Label>
+                <Input
+                  value={finInfo.finNum}
+                  onChange={(e) =>
+                    onFinInfoChange({ ...finInfo, finNum: e.target.value })
+                  }
+                  placeholder="123456 / 08123456"
+                  className="font-mono"
+                  disabled={isSubmitting}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Atas Nama</Label>
+                <Input
+                  value={finInfo.finName}
+                  onChange={(e) =>
+                    onFinInfoChange({ ...finInfo, finName: e.target.value })
+                  }
+                  placeholder="Nama sesuai rekening"
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* 5. What leaves the savings. */}
           <div className="flex flex-col gap-1.5">
             <Line label="Jumlah ditarik" value={formatCurrency(amountNum)} />
             <Line label="Biaya admin" value={formatCurrency(fee)} />

@@ -301,6 +301,8 @@ export default function ProfileSection({
               />
             </div>
             <Row label="Nama" value={profile.name} />
+            {profile.kk && <Row label="No. KK" value={profile.kk} mono />}
+            {profile.nik && <Row label="NIK" value={profile.nik} mono />}
             {profile.nis && <Row label="NIS" value={profile.nis} mono />}
             {profile.nisn && <Row label="NISN" value={profile.nisn} mono />}
             {profile.birthDate && (

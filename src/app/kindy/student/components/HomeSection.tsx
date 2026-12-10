@@ -63,6 +63,7 @@ import { awayLine, isAway } from "@/lib/attendance";
 import UpcomingEventRow, { isNow } from "./calendar/UpcomingEventRow";
 import type { StudentSection } from "./Navigation";
 import PsychBookingModal from "./modals/PsychBookingModal";
+import HalaqahCard from "./HalaqahCard";
 
 interface HomeSectionProps {
   profile: KindyStudent;
@@ -375,6 +376,10 @@ export default function HomeSection({
 
   return (
     <div className="flex flex-col gap-4">
+      <HalaqahCard
+        studentId={profile.id}
+        callName={profile.nickname || profile.name}
+      />
       {!psychLoading && psych && (
         <Card style={{ order: -2 }}>
           <CardHeader className="border-b border-border">

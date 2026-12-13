@@ -626,6 +626,8 @@ export interface PsychAssessmentDetail extends PsychAssessment {
 export interface PsychSlot {
   startAt: string;
   endAt: string;
+  /** Keeps the psychologist's day free of gaps; shown first to parents. */
+  recommended?: boolean;
 }
 
 /** Parent portal: active assessment context, or null when none applies. */

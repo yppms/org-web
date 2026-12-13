@@ -76,6 +76,7 @@ export default function PsychBookingModal({
   onSuccess,
 }: PsychBookingModalProps) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +85,7 @@ export default function PsychBookingModal({
   useEffect(() => {
     if (open) {
       setSelected(null);
+      setShowAll(false);
       setConfirmOpen(false);
       setError(null);
       setSubmitting(false);
@@ -99,7 +101,20 @@ export default function PsychBookingModal({
     return () => window.clearTimeout(timer);
   }, [successAt, onClose]);
 
-  const byDay = useMemo(() => groupByDay(status.slots), [status.slots]);
+  // Recommended times first; the rest stay one tap away. With nothing
+  // recommended, show everything.
+  const recommended = useMemo(
+    () => status.slots.filter((s) => s.recommended),
+    [status.slots],
+  );
+  const collapsed =
+    !showAll &&
+    recommended.length > 0 &&
+    recommended.length < status.slots.length;
+  const byDay = useMemo(
+    () => groupByDay(collapsed ? recommended : status.slots),
+    [collapsed, recommended, status.slots],
+  );
   const duration = status.assessment.durationMinutes;
 
   const askConfirm = () => {
@@ -234,12 +249,31 @@ export default function PsychBookingModal({
                           <span className="mt-0.5 block text-[11px] font-sans font-normal opacity-80">
                             s.d. {clockOf(end)}
                           </span>
+                          {slot.recommended && (
+                            <span
+                              className={`mt-0.5 block text-[11px] font-sans font-medium ${
+                                active ? "" : "text-primary"
+                              }`}
+                            >
+                              Disarankan
+                            </span>
+                          )}
                         </button>
                       );
                     })}
                   </div>
                 </div>
               ))}
+              {collapsed && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto whitespace-normal py-2"
+                  onClick={() => setShowAll(true)}
+                >
+                  Tidak ada yang cocok? Lihat jam lain
+                </Button>
+              )}
             </div>
           )}
 

@@ -249,7 +249,7 @@ export default function PsychBookingModal({
                           <span className="mt-0.5 block text-[11px] font-sans font-normal opacity-80">
                             s.d. {clockOf(end)}
                           </span>
-                          {slot.recommended && (
+                          {showAll && slot.recommended && (
                             <span
                               className={`mt-0.5 block text-[11px] font-sans font-medium ${
                                 active ? "" : "text-primary"

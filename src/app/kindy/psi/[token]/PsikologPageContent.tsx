@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Check, Loader2, Mail } from "lucide-react";
+import { Check, Loader2, Mail, Mic } from "lucide-react";
 import { ApiError, psychPublicApi } from "@/lib/api";
 import type {
   PsychAppointment,
@@ -438,6 +438,14 @@ export default function PsikologPageContent() {
       )}
 
       <main className="flex flex-col gap-4 overflow-x-hidden p-5 pb-10">
+        <div
+          role="note"
+          className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2.5 text-[13px] font-medium text-warning"
+        >
+          <Mic className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Jangan lupa untuk merekam percakapan dengan orang tua.</span>
+        </div>
+
         {pageError && <ErrorAlert message={pageError} />}
 
         <div className="rounded-xl border border-border bg-card px-4 py-3.5 shadow-card">

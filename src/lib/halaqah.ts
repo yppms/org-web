@@ -11,7 +11,8 @@
  * from. While the operator keeps the event app in rehearsal mode, parents are held
  * at a "not open yet" page and only the committee gets in, with a PIN.
  *
- * Remove this file and HalaqahCard once the event is over.
+ * Switched off on 2026-12-13: HomeSection no longer renders HalaqahCard. To bring
+ * it back, render the card there again and update the dates below.
  */
 const BASE = "https://halaqah.miftahussalam.or.id";
 

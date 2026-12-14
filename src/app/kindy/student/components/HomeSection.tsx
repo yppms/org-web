@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, FileText } from "lucide-react";
 import kindyStudentApi, { ApiError } from "@/lib/api";
 import { useApi } from "@/hooks/useApi";
 import {
@@ -13,6 +13,7 @@ import {
   Invoice,
   KindyStudent,
   Payment,
+  PsychResult,
   PsychStatus,
   Saving,
   StudentStats,
@@ -181,6 +182,7 @@ export default function HomeSection({
   const [latest, setLatest] = useState<LatestHarian | null>(null);
   const [harianLoading, setHarianLoading] = useState(true);
   const [psych, setPsych] = useState<PsychStatus | null>(null);
+  const [psychResult, setPsychResult] = useState<PsychResult | null>(null);
   const [psychLoading, setPsychLoading] = useState(true);
   const [psychBookMode, setPsychBookMode] = useState<"book" | "reschedule" | null>(
     null,
@@ -221,6 +223,10 @@ export default function HomeSection({
 
   useEffect(() => {
     refreshPsych();
+    kindyStudentApi
+      .getPsychResult()
+      .then((res) => setPsychResult(res.data ?? null))
+      .catch(() => setPsychResult(null));
   }, []);
 
   useEffect(() => {
@@ -375,12 +381,40 @@ export default function HomeSection({
 
   return (
     <div className="flex flex-col gap-4">
-      {!psychLoading && psych && (
+      {/* The report outlives the booking period, so it can hold the card alone. */}
+      {!psychLoading && (psych || psychResult) && (
         <Card style={{ order: -2 }}>
           <CardHeader className="border-b border-border">
             <CardTitle>Psikolog & Orang Tua</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3.5 pt-4">
+            {psychResult && (
+              <div
+                className={`flex flex-col gap-2.5 ${
+                  psych ? "border-b border-border pb-4" : ""
+                }`}
+              >
+                <div className="flex flex-col gap-1">
+                  <p className="text-sm font-semibold">
+                    Hasil Pemeriksaan Psikologis
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {psychResult.assessmentName} · Laporan psikolog untuk{" "}
+                    {addressOf(profile)}
+                  </p>
+                </div>
+                <Button asChild size="sm" className="self-start">
+                  <a
+                    href={kindyStudentApi.psychResultFileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <FileText />
+                    Lihat hasil (PDF)
+                  </a>
+                </Button>
+              </div>
+            )}
             {psychSuccess && (
               <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary-soft px-3 py-3">
                 <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -394,90 +428,94 @@ export default function HomeSection({
                 </div>
               </div>
             )}
-            <div className="flex flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="text-sm font-semibold">
-                  {psych.assessment.name}
-                </p>
-                {psych.appointment && (
-                  <Badge variant="default">Terjadwal</Badge>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Periode:{" "}
-                {formatCalendarDateWeekday(psych.assessment.startDate)}
-                {" – "}
-                {formatCalendarDateWeekday(psych.assessment.endDate)}
-                {psych.psychologist && (
+            {psych && (
+              <>
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p className="text-sm font-semibold">
+                      {psych.assessment.name}
+                    </p>
+                    {psych.appointment && (
+                      <Badge variant="default">Terjadwal</Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Periode:{" "}
+                    {formatCalendarDateWeekday(psych.assessment.startDate)}
+                    {" – "}
+                    {formatCalendarDateWeekday(psych.assessment.endDate)}
+                    {psych.psychologist && (
+                      <>
+                        {" · "}
+                        Psikolog:{" "}
+                        <span className="font-semibold text-foreground">
+                          {psych.psychologist.name}
+                        </span>
+                      </>
+                    )}
+                    {psych.assessment.location && (
+                      <> · Lokasi: {psych.assessment.location}</>
+                    )}
+                  </p>
+                </div>
+                {psych.appointment ? (
                   <>
-                    {" · "}
-                    Psikolog:{" "}
-                    <span className="font-semibold text-foreground">
-                      {psych.psychologist.name}
-                    </span>
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-semibold text-foreground">
+                        Meeting
+                      </span>
+                      {" · "}
+                      {formatDateTimeWeekday(psych.appointment.startAt)}
+                    </p>
+                    {psychCanChange ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => setPsychBookMode("reschedule")}
+                        >
+                          Ubah jadwal
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setPsychCancelError(null);
+                            setPsychCancelOpen(true);
+                          }}
+                        >
+                          Batalkan
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-[13px] leading-relaxed text-muted-foreground">
+                        Kurang dari 1 jam sebelum meeting — tidak bisa diubah atau
+                        dibatalkan.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[13px] leading-relaxed text-muted-foreground">
+                      {!psych.psychologist ||
+                      psych.assigned === false ||
+                      psych.slots.length === 0
+                        ? "Belum ada jadwal tersedia. Cek berkala."
+                        : `${psych.slots.length} waktu tersedia.`}
+                    </p>
+                    <Button
+                      size="sm"
+                      className="self-start"
+                      disabled={
+                        !psych.psychologist ||
+                        psych.assigned === false ||
+                        psych.slots.length === 0
+                      }
+                      onClick={() => setPsychBookMode("book")}
+                    >
+                      Pilih jadwal
+                    </Button>
                   </>
                 )}
-                {psych.assessment.location && (
-                  <> · Lokasi: {psych.assessment.location}</>
-                )}
-              </p>
-            </div>
-            {psych.appointment ? (
-              <>
-                <p className="text-xs text-muted-foreground">
-                  <span className="font-semibold text-foreground">
-                    Meeting
-                  </span>
-                  {" · "}
-                  {formatDateTimeWeekday(psych.appointment.startAt)}
-                </p>
-                {psychCanChange ? (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => setPsychBookMode("reschedule")}
-                    >
-                      Ubah jadwal
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setPsychCancelError(null);
-                        setPsychCancelOpen(true);
-                      }}
-                    >
-                      Batalkan
-                    </Button>
-                  </div>
-                ) : (
-                  <p className="text-[13px] leading-relaxed text-muted-foreground">
-                    Kurang dari 1 jam sebelum meeting — tidak bisa diubah atau
-                    dibatalkan.
-                  </p>
-                )}
-              </>
-            ) : (
-              <>
-                <p className="text-[13px] leading-relaxed text-muted-foreground">
-                  {!psych.psychologist ||
-                  psych.assigned === false ||
-                  psych.slots.length === 0
-                    ? "Belum ada jadwal tersedia. Cek berkala."
-                    : `${psych.slots.length} waktu tersedia.`}
-                </p>
-                <Button
-                  size="sm"
-                  className="self-start"
-                  disabled={
-                    !psych.psychologist ||
-                    psych.assigned === false ||
-                    psych.slots.length === 0
-                  }
-                  onClick={() => setPsychBookMode("book")}
-                >
-                  Pilih jadwal
-                </Button>
               </>
             )}
           </CardContent>

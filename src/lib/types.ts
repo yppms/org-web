@@ -643,6 +643,12 @@ export interface PsychStatus {
   slots: PsychSlot[];
 }
 
+/** The psychologist's report for this child; the PDF itself is behind `psychResultFileUrl`. */
+export interface PsychResult {
+  assessmentName: string;
+  updatedAt: string;
+}
+
 export interface PsychPublicOverview {
   assessment: PsychAssessment;
   psychologists: Psychologist[];

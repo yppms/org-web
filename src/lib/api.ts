@@ -13,6 +13,7 @@ import type {
   PsychAppointment,
   PsychAvailability,
   PsychPublicOverview,
+  PsychResult,
   PsychStatus,
   Psychologist,
   StudentAttendance,
@@ -174,6 +175,10 @@ export const kindyStudentApi = {
 
   // Asesmen psikologi / meeting konsultasi
   getPsychStatus: () => apiCall<PsychStatus | null>('/kindy/student/psych'),
+  getPsychResult: () =>
+    apiCall<PsychResult | null>('/kindy/student/psych/result'),
+  /** Plain link target: the API checks the cookie, then redirects to the PDF. */
+  psychResultFileUrl: `${API_BASE}/kindy/student/psych/result/file`,
   bookPsych: (data: { startAt: string }) =>
     apiCall<PsychAppointment>('/kindy/student/psych', {
       method: 'POST',

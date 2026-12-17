@@ -137,7 +137,9 @@ export function NoReportRow({
     ? awayLine(who, away.status, away.note)
     : "Belum ada catatan";
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border px-5 py-3.5">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-dashed border-border px-5 py-3.5">
+      {/* The day keeps its one line; a reason too long to sit beside it drops
+          to a line of its own. */}
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span className="text-sm font-semibold text-muted-foreground">
           {relativeDayLabel(date)}
@@ -148,7 +150,7 @@ export function NoReportRow({
         </span>
       </div>
       <span
-        className={`shrink-0 text-xs ${away ? "font-medium text-warning" : "text-muted-foreground"}`}
+        className={`min-w-0 text-xs ${away ? "font-medium text-warning" : "text-muted-foreground"}`}
       >
         {label}
       </span>

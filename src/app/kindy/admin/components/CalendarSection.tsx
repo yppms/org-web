@@ -31,6 +31,7 @@ import { todayYmd } from "@/lib/harian";
 import {
   CATEGORIES,
   CATEGORY_META,
+  SOURCE_META,
   academicYearOf,
   eventDateLabel,
   monthOf,
@@ -42,7 +43,7 @@ type Filter = "all" | "upcoming" | CalendarCategory;
 /**
  * The admin's view of the academic calendar: every event, grouped by month,
  * with the education office's ones marked "Dinas". Add, edit and delete all
- * work on either kind — the official flag is a label, not a lock.
+ * work on any event — the source is a label, not a lock.
  */
 export default function CalendarSection() {
   const { data, isLoading, error, refetch } = useApi<CalendarEvent[]>(
@@ -200,9 +201,9 @@ export default function CalendarSection() {
                         </p>
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           <Badge variant={meta.badge}>{meta.label}</Badge>
-                          {event.official && (
-                            <Badge variant="outline">Dinas</Badge>
-                          )}
+                          <Badge variant="outline">
+                            {SOURCE_META[event.source].short}
+                          </Badge>
                         </div>
                       </div>
                       <div className="flex shrink-0 flex-col gap-1.5">

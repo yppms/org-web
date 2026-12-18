@@ -533,6 +533,12 @@ export interface HarianIndexEntry {
  */
 export type CalendarCategory = 'HOLIDAY' | 'ACADEMIC' | 'ACTIVITY';
 
+/**
+ * Who set the event: Dinas Pendidikan Sleman, TK IT Miftahussalam or
+ * Pondok Pesantren Miftahussalam Sleman.
+ */
+export type CalendarSource = 'DINAS' | 'TKIT' | 'PONPES';
+
 export interface CalendarEvent {
   id: string;
   title: string;
@@ -541,8 +547,7 @@ export interface CalendarEvent {
   /** Inclusive `YYYY-MM-DD`; a single-day event has startDate === endDate. */
   startDate: string;
   endDate: string;
-  /** From the education office's calendar rather than added by the school. */
-  official: boolean;
+  source: CalendarSource;
   createdAt: string;
   updatedAt: string;
 }
@@ -552,6 +557,7 @@ export interface CalendarEventInput {
   title: string;
   description: string | null;
   category: CalendarCategory;
+  source: CalendarSource;
   startDate: string;
   endDate: string;
 }

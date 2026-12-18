@@ -1,4 +1,4 @@
-import type { CalendarCategory, CalendarEvent } from "./types";
+import type { CalendarCategory, CalendarEvent, CalendarSource } from "./types";
 import { formatDateRange, formatDayMonthYear } from "./utils";
 import { addDays, daysBetween, isWithin, mondayOf, todayYmd } from "./harian";
 
@@ -67,6 +67,22 @@ export const CATEGORIES: CalendarCategory[] = [
   "ACADEMIC",
   "ACTIVITY",
 ];
+
+/** Who set the event, in the order the admin form offers them. */
+export const SOURCES: CalendarSource[] = ["DINAS", "TKIT", "PONPES"];
+
+/** Full name for parents; `short` for the admin's chips and badges. */
+export const SOURCE_META: Record<
+  CalendarSource,
+  { label: string; short: string }
+> = {
+  DINAS: { label: "Dinas Pendidikan Sleman", short: "Dinas Pendidikan" },
+  TKIT: { label: "TK IT Miftahussalam", short: "TK IT" },
+  PONPES: {
+    label: "Pondok Pesantren Miftahussalam Sleman",
+    short: "Pondok Pesantren",
+  },
+};
 
 export const WEEKDAY_HEADERS = [
   "Sen",
@@ -208,7 +224,9 @@ export const countdownLabel = (
 ): string => {
   if (event.endDate < today) return "Selesai";
   if (event.startDate <= today) {
-    return event.startDate === event.endDate ? "Hari ini" : "Sedang berlangsung";
+    return event.startDate === event.endDate
+      ? "Hari ini"
+      : "Sedang berlangsung";
   }
   const days = daysBetween(today, event.startDate);
   if (days === 1) return "Besok";

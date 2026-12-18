@@ -5,12 +5,15 @@ import type {
   CalendarCategory,
   CalendarEvent,
   CalendarEventInput,
+  CalendarSource,
 } from "@/lib/types";
 import {
   CATEGORIES,
   CATEGORY_META,
   MAX_TITLE_WORDS,
   MAX_TITLE_WORD_LENGTH,
+  SOURCES,
+  SOURCE_META,
   titleProblem,
 } from "@/lib/calendar";
 import { todayYmd } from "@/lib/harian";
@@ -39,6 +42,7 @@ interface FormState {
   title: string;
   description: string;
   category: CalendarCategory;
+  source: CalendarSource;
   startDate: string;
   endDate: string;
 }
@@ -47,6 +51,7 @@ const blank = (): FormState => ({
   title: "",
   description: "",
   category: "ACADEMIC",
+  source: "TKIT",
   startDate: todayYmd(),
   endDate: todayYmd(),
 });
@@ -73,6 +78,7 @@ export default function CalendarFormModal({
         title: event.title,
         description: event.description ?? "",
         category: event.category,
+        source: event.source,
         startDate: event.startDate,
         endDate: event.endDate,
       });
@@ -98,6 +104,7 @@ export default function CalendarFormModal({
       title: form.title.trim(),
       description: form.description.trim() || null,
       category: form.category,
+      source: form.source,
       startDate: form.startDate,
       endDate: form.endDate,
     });
@@ -116,9 +123,7 @@ export default function CalendarFormModal({
             {mode === "add" ? "Tambah Agenda" : "Ubah Agenda"}
           </DialogTitle>
           <DialogDescription>
-            {mode === "edit" && event?.official
-              ? "Agenda ini berasal dari kalender dinas; perubahan tetap bisa disimpan."
-              : "Agenda tampil di kalender portal orang tua."}
+            Agenda tampil di kalender portal orang tua.
           </DialogDescription>
         </DialogHeader>
 
@@ -168,6 +173,26 @@ export default function CalendarFormModal({
               Libur = tidak ada sekolah (tanggal diblok merah). Akademik =
               tonggak sekolah: hari pertama, penerimaan rapor. Kegiatan =
               outing, pentas, field trip.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label>Sumber</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {SOURCES.map((source) => (
+                <Chip
+                  key={source}
+                  active={form.source === source}
+                  onClick={() => setForm({ ...form, source })}
+                >
+                  {SOURCE_META[source].short}
+                </Chip>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Siapa yang menetapkan agenda: Dinas Pendidikan Sleman, TK IT
+              Miftahussalam, atau Pondok Pesantren Miftahussalam Sleman. Nama
+              lengkapnya tampil di portal orang tua.
             </p>
           </div>
 

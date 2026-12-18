@@ -7,6 +7,7 @@ import { cn, formatMonthShort } from "@/lib/utils";
 import { weekdayName } from "@/lib/harian";
 import {
   CATEGORY_META,
+  SOURCE_META,
   countdownLabel,
   eventDateLabel,
   eventLength,
@@ -85,9 +86,7 @@ export default function UpcomingEventRow({
           </p>
         )}
         <p className="text-[11px] text-muted-foreground">
-          {event.official
-            ? "Resmi Dinas Pendidikan Sleman"
-            : "TK IT Miftahussalam"}
+          {SOURCE_META[event.source].label}
         </p>
       </div>
     </>

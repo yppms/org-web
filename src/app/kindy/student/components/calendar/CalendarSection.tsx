@@ -19,6 +19,7 @@ import { todayYmd } from "@/lib/harian";
 import {
   CATEGORIES,
   CATEGORY_META,
+  SOURCE_META,
   eventDateLabel,
   eventLength,
   eventsInMonth,
@@ -265,9 +266,7 @@ function EventModal({
           </p>
         )}
         <p className="text-[11px] text-muted-foreground">
-          {event.official
-            ? "Resmi Dinas Pendidikan Sleman"
-            : "TK IT Miftahussalam"}
+          {SOURCE_META[event.source].label}
           {" · diperbarui "}
           {formatDate(event.updatedAt)}
         </p>

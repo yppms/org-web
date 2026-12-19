@@ -139,9 +139,10 @@ export const endOfMonth = (ym: string): string =>
 
 /**
  * The month as rows of seven, Monday first, with `null` for the cells before
- * the 1st and after the last day — the shape a calendar grid renders.
+ * the 1st and after the last day — the shape a calendar grid renders. With
+ * `fill`, those cells hold the neighbouring months' dates instead.
  */
-export const monthGrid = (ym: string): (string | null)[][] => {
+export const monthGrid = (ym: string, fill = false): (string | null)[][] => {
   const first = `${ym}-01`;
   const last = endOfMonth(ym);
   const rows: (string | null)[][] = [];
@@ -149,7 +150,7 @@ export const monthGrid = (ym: string): (string | null)[][] => {
   while (cursor <= last) {
     const row: (string | null)[] = [];
     for (let i = 0; i < 7; i += 1) {
-      row.push(monthOf(cursor) === ym ? cursor : null);
+      row.push(fill || monthOf(cursor) === ym ? cursor : null);
       cursor = addDays(cursor, 1);
     }
     rows.push(row);

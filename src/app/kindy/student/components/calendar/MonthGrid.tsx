@@ -25,6 +25,7 @@ import {
   eventDateLabel,
   isWeekend,
   monthGrid,
+  monthOf,
   titleWords,
   weekLayout,
 } from "@/lib/calendar";
@@ -126,6 +127,13 @@ interface MonthGridProps {
  * width (`.cal-text` / `.cal-chip` in globals.css), so they fit their cell
  * from a 320px phone up.
  *
+ * The first and last weeks run on into the neighbouring months: their days
+ * carry their events and attendance like any other, so a span across the
+ * month's edge (a semester break) reads as one piece, but a veil fades them
+ * so the month itself stands out. An event's outline is not faded: it marks
+ * the event, so it stays as strong as on the month's own days. They still
+ * take taps.
+ *
  * The same grid serves two jobs: browsing (tap an event to open it) and
  * picking dates for the daily report (tap days to choose a span).
  */
@@ -141,7 +149,7 @@ export default function MonthGrid({
   onPickDay,
   lastPickable,
 }: MonthGridProps) {
-  const weeks = useMemo(() => monthGrid(month), [month]);
+  const weeks = useMemo(() => monthGrid(month, true), [month]);
   return (
     <div className="cal-grid">
       <div className="grid grid-cols-7" aria-hidden>
@@ -163,6 +171,7 @@ export default function MonthGrid({
         {weeks.map((days, weekIndex) => (
           <WeekRow
             key={days.find(Boolean) ?? weekIndex}
+            month={month}
             days={days}
             events={events}
             attendance={attendance}
@@ -192,6 +201,7 @@ export default function MonthGrid({
  * blocks still fill the row while the texts stay pinned under the numbers.
  */
 function WeekRow({
+  month,
   days,
   events,
   attendance,
@@ -203,6 +213,8 @@ function WeekRow({
   onPickDay,
   lastPickable,
 }: {
+  /** `YYYY-MM`: days outside it are veiled. */
+  month: string;
   days: (string | null)[];
   events: CalendarEvent[];
   attendance: Map<string, StudentAttendance>;
@@ -362,6 +374,44 @@ function WeekRow({
         />
       ))}
 
+      {/* The neighbouring months' days: everything on them drawn as usual,
+          then faded under a veil of the card's own colour. Under the tap
+          targets, so they still work. */}
+      {days.map(
+        (ymd, col) =>
+          ymd &&
+          monthOf(ymd) !== month && (
+            <div
+              key={`veil-${ymd}`}
+              aria-hidden
+              className="pointer-events-none bg-card/60"
+              style={{ gridColumn: col + 1, gridRow: "1 / -1" }}
+            />
+          ),
+      )}
+
+      {/* Event outlines reaching into those days, drawn again over the veil
+          so the marker keeps its full strength. Lines only: no tap, no fill. */}
+      {blocks
+        .filter(
+          (block) =>
+            block.kind === "event" &&
+            days
+              .slice(block.startCol, block.endCol + 1)
+              .some((ymd) => !!ymd && monthOf(ymd) !== month),
+        )
+        .map((block) => (
+          <Block
+            key={`line-${block.key}`}
+            block={block}
+            active={!!block.event && block.event.id === openId}
+            onToday={
+              block.startCol === todayCol && block.endCol === todayCol
+            }
+            linesOnly
+          />
+        ))}
+
       {!picking &&
         onOpenDay &&
         marks.map(({ record, col }) => (
@@ -450,11 +500,14 @@ function Block({
   active,
   onToday,
   onOpen,
+  linesOnly = false,
 }: {
   block: WeekBlock;
   active: boolean;
   onToday: boolean;
   onOpen?: (event: CalendarEvent) => void;
+  /** Just the outline, no fill and no tap: the copy laid over the veil. */
+  linesOnly?: boolean;
 }) {
   const { event, kind, startCol, endCol, startsHere, endsHere } = block;
   const style = {
@@ -478,7 +531,9 @@ function Block({
       ? cn("relative", meta.soft)
       : cn(
           "m-0.5 rounded-lg ring-inset",
-          active ? cn("border-2", meta.soft) : "border-[1.5px]",
+          active
+            ? cn("border-2", !linesOnly && meta.soft)
+            : "border-[1.5px]",
           onToday ? "border-primary-foreground/70" : meta.border,
           !startsHere && "ml-0",
           !endsHere && "mr-0",
@@ -497,9 +552,13 @@ function Block({
       )}
     />
   );
-  if (!onOpen) {
+  if (!onOpen || linesOnly) {
     return (
-      <div aria-hidden className={className} style={style}>
+      <div
+        aria-hidden
+        className={cn(className, linesOnly && "pointer-events-none")}
+        style={style}
+      >
         {outline}
       </div>
     );

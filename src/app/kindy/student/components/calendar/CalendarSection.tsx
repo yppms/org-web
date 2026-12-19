@@ -93,7 +93,7 @@ export default function CalendarSection({
       <Card className="-mx-2 overflow-hidden">
         <MonthGrid
           month={month}
-          events={monthEvents}
+          events={events}
           attendance={attendance}
           today={today}
           openId={open?.id ?? null}

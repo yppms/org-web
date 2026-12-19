@@ -127,7 +127,7 @@ interface LatestHarian {
 
 /**
  * Same line as the feed's no-report row: "Mas Barra sakit: demam", "Mas Barra
- * izin: acara keluarga", with "belum ada info" when the teacher left the note
+ * izin: acara keluarga", with "belum ada info lanjutan" when the teacher left the note
  * blank.
  */
 const awayLabel = (entry: HarianIndexEntry, who: string) =>

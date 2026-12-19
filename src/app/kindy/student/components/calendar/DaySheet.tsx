@@ -92,7 +92,7 @@ export default function DaySheet({
             />
             <span>
               {address} {meta.label.toLowerCase()}
-              {away && `: ${attendance.note ?? "belum ada info"}`}
+              {away && `: ${attendance.note ?? "belum ada info lanjutan"}`}
             </span>
           </p>
         </div>

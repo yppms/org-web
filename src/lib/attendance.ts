@@ -31,4 +31,4 @@ export const awayLine = (
   status: AwayStatus,
   note: string | null | undefined,
 ): string =>
-  `${who} ${ATTENDANCE_LABEL[status].toLowerCase()}: ${note ?? 'belum ada info'}`;
+  `${who} ${ATTENDANCE_LABEL[status].toLowerCase()}: ${note ?? 'belum ada info lanjutan'}`;

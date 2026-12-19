@@ -381,8 +381,10 @@ export default function HomeSection({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* The report outlives the booking period, so it can hold the card alone. */}
-      {!psychLoading && (psych || psychResult) && (
+      {/* Only while the assessment runs: `psych` is null once its endDate
+          has passed, and the card goes with it. The report stays in the
+          profile's Dokumen card. */}
+      {!psychLoading && psych && (
         <Card style={{ order: -2 }}>
           <CardHeader className="border-b border-border">
             <CardTitle>Psikolog & Orang Tua</CardTitle>

@@ -15,6 +15,7 @@ import type {
   PsychPublicOverview,
   PsychResult,
   PsychStatus,
+  StudentDocument,
   Psychologist,
   StudentAttendance,
   StudentInvoices,
@@ -172,6 +173,11 @@ export const kindyStudentApi = {
   getCalendar: () => apiCall<CalendarEvent[]>('/kindy/student/calendar'),
   // Absensi (attendance): every registered day, oldest first, for the calendar.
   getAttendance: () => apiCall<StudentAttendance[]>('/kindy/student/attendance'),
+
+  // Dokumen: the child's files (psychologist's report, health check, ...), newest first.
+  getDocuments: () => apiCall<StudentDocument[]>('/kindy/student/documents'),
+  /** Plain link target for a document's `file`: the API checks the cookie, then redirects. */
+  documentFileUrl: (doc: StudentDocument) => `${API_BASE}${doc.file}`,
 
   // Asesmen psikologi / meeting konsultasi
   getPsychStatus: () => apiCall<PsychStatus | null>('/kindy/student/psych'),

@@ -33,6 +33,7 @@ import {
   Modal,
 } from "@/components/ui";
 import StudentAvatar from "./StudentAvatar";
+import DocumentsCard from "./DocumentsCard";
 
 interface ProfileSectionProps {
   profile: KindyStudent;
@@ -316,6 +317,9 @@ export default function ProfileSection({
             )}
           </CardContent>
         </Card>
+
+        {/* Dokumen — the child's files from the school and the psychologist. */}
+        <DocumentsCard />
 
         {/* Wali Santri — the guardian, then the account that savings withdrawals
             and refunds are paid to. Name and email come from the admission

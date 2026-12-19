@@ -649,6 +649,27 @@ export interface PsychStatus {
   slots: PsychSlot[];
 }
 
+/**
+ * A file the school has handed the parent for this child. `PSYCH_RESULT` is
+ * the psychologist's report; the rest are the school's own documents.
+ */
+export type StudentDocumentKind =
+  | 'PSYCH_RESULT'
+  | 'HEALTH_CHECK'
+  | 'REPORT_CARD'
+  | 'OTHER';
+
+export interface StudentDocument {
+  id: string;
+  kind: StudentDocumentKind;
+  title: string;
+  /** `YYYY-MM-DD`: the day the document is about, not the upload. */
+  date: string;
+  /** API path that opens the file (a redirect to a short-lived URL). */
+  file: string;
+  updatedAt: string;
+}
+
 /** The psychologist's report for this child; the PDF itself is behind `psychResultFileUrl`. */
 export interface PsychResult {
   assessmentName: string;
